@@ -14,6 +14,12 @@ const PMS = [
   { name: 'Transmission Oil Change', price: 450 },
   { name: 'Differential Gear Oil Change', price: 450 },
 ];
+const slotsFor = (date: string) => {
+  const day = date ? new Date(date + 'T00:00:00').getDay() : 1;
+  const morning = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00'];
+  if (day === 0) return morning;
+  return [...morning, '11:30', '12:00', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30'];
+};
 const OTHER = ['Engine Diagnose', 'Underchasis Repair', 'Aircon Repair', 'Transmission Service'];
 
 export default function BookingPage() {
