@@ -108,6 +108,8 @@ export default function EmployeeSalaryPage() {
         seen.add(key);
         return true;
       });
+      const first = (name: string) => String(name || '').trim().split(/\s+/)[0].toLowerCase();
+      list.sort((a, b) => String(a.position || '').localeCompare(String(b.position || '')) || first(a.name).localeCompare(first(b.name)));
       setEmployees(list);
       if (!list.length) {
         const local: any[] = [];
@@ -121,6 +123,8 @@ export default function EmployeeSalaryPage() {
           } catch {}
         }
         if (local.length) {
+          const first = (name: string) => String(name || '').trim().split(/\s+/)[0].toLowerCase();
+          local.sort((a, b) => String(a.position || '').localeCompare(String(b.position || '')) || first(a.name).localeCompare(first(b.name)));
           setEmployees(local);
           for (const row of local) {
             await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'employee_profiles', row: { ...row, branch } }) });
