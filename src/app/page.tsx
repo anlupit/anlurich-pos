@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { loadUsers } from '../lib/users';
+import ChatBox from '../components/ChatBox';
 
 const BUTTONS = [
   { id: 'anlurich', name: 'Anlurich OPC', location: 'Silang Cavite' },
@@ -141,7 +142,7 @@ export default function Home() {
         <div className="bg-white rounded-2xl shadow p-5 text-center">
           <h2 className="text-xl font-black text-blue-900">BOSCH POWER TOOLS</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
-          <img src="/bosch-panel.jpg" alt="Bosch Power Tools" className="h-40 mx-auto object-contain mb-2" />
+          <img src="/bosch-panel.jpg" alt="Bosch Power Tools" className="h-64 mx-auto object-contain mb-2" />
           <p className="text-sm text-gray-600 mb-4">Professional tools for every job. Power, precision and reliability.</p>
           <button disabled className="w-full bg-gray-400 text-white py-3 rounded-xl font-bold">Under Development</button>
         </div>
