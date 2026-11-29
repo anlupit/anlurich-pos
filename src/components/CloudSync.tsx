@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 export default function CloudSync() {
   const [status, setStatus] = useState('Connecting cloud...');
@@ -93,6 +94,8 @@ export default function CloudSync() {
     })();
   }, []);
 
+  const pathname = usePathname();
+  if (pathname === '/' || pathname.startsWith('/booking') || pathname.startsWith('/customer')) return null;
   return (
     <div className="fixed bottom-2 right-2 z-50 text-[11px] bg-black/70 text-white px-2 py-1 rounded">
       {status}

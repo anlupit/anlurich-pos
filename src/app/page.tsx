@@ -125,7 +125,7 @@ export default function Home() {
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="bg-white px-6 py-4 flex items-center shadow-sm">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="flex items-center gap-3">
-          <img src="/anlurich-logo.jpg" alt="Anlurich" className="h-20 object-contain" />
+          <img src="/anlurich-logo.jpg" alt="Anlurich" className="h-48 object-contain" />
         </button>
       </header>
       <main className="max-w-6xl mx-auto p-4 grid md:grid-cols-3 gap-4">
@@ -133,7 +133,7 @@ export default function Home() {
           <h2 className="text-xl font-black text-blue-900">AUTOMOTIVE PARTS</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
           <p className="text-sm text-gray-600 mb-4">Quality parts for every vehicle. Search by part name, OEM or vehicle model.</p>
-          <button onClick={() => (window.location.href = '/product-catalog')} className="w-full bg-blue-900 text-white py-3 rounded-xl font-bold">SEARCH PARTS</button>
+          <button disabled className="w-full bg-gray-400 text-white py-3 rounded-xl font-bold">Under Development</button>
         </div>
         <div className="bg-white rounded-2xl shadow p-5 text-center">
           <h2 className="text-xl font-black text-blue-900">BOSCH POWER TOOLS</h2>
