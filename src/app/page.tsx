@@ -11,6 +11,7 @@ const BUTTONS = [
   { id: 'sezan', name: 'Baliwag Auto Parts', location: 'Baliwag Bulacan' },
   { id: 'admin', name: 'Anlu Pit', location: 'Admin' },
 ];
+const ANNOUNCEMENTS_KEY = 'anlurich-announcements';
 const BRANCH_KEY = 'anlurich-branch';
 
 export default function Home() {
@@ -22,6 +23,33 @@ export default function Home() {
   const [loginName, setLoginName] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [announcements, setAnnouncements] = useState<{ id: string; text: string; author: string; date: string }[]>([]);
+  const [bg, setBg] = useState('#f4f6fb');
+  const [banner, setBanner] = useState('');
+  const [logo, setLogo] = useState('');
+
+  useEffect(() => {
+    const loadAnnouncements = async () => {
+      try {
+        const res = await fetch('/api/data', { cache: 'no-store' });
+        if (res.ok) {
+          const rows: { key: string; value: string }[] = await res.json();
+          const row = rows.find((r) => r.key === ANNOUNCEMENTS_KEY);
+          if (row?.value) {
+            setAnnouncements(JSON.parse(row.value));
+            localStorage.setItem(ANNOUNCEMENTS_KEY, row.value);
+            return;
+          }
+        }
+      } catch {}
+      const ann = localStorage.getItem(ANNOUNCEMENTS_KEY);
+      if (ann) setAnnouncements(JSON.parse(ann));
+    };
+    loadAnnouncements();
+    setBg(localStorage.getItem('anlurich-index-bg') || '#f4f6fb');
+    setBanner(localStorage.getItem('anlurich-index-banner') || '/banner.png');
+    setLogo(localStorage.getItem('anlurich-index-logo') || '/logo.png');
+  }, []);
 
   const openSecret = () => {
     if (passkey.trim() !== '2026') return setKeyError('Wrong passkey');
@@ -43,27 +71,47 @@ export default function Home() {
   };
 
   if (showOld) return (
-    <div className="min-h-screen p-4" style={{ background: '#f4f6fb' }}>
-      <div className="max-w-5xl mx-auto">
-        <h1 className="text-2xl font-black text-center text-blue-900 mb-4">AUTO PARTS INVENTORY SYSTEM</h1>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+    <div className="h-screen overflow-hidden text-gray-900" style={{ background: bg }}>
+      <div className="h-full max-w-[1600px] mx-auto px-3 pt-2 pb-2 md:px-[15ch] md:pb-8 flex flex-col">
+        <div className="flex items-center justify-center gap-2 md:gap-3 mb-2 md:mb-1">
+          {logo ? <img src={logo} alt="Logo" className="w-12 h-12 md:w-[185px] md:h-[185px] object-contain bg-transparent" /> : null}
+          <h1 className="text-sm leading-tight md:text-3xl font-black tracking-wide text-[#1e3a8a]">AUTO PARTS INVENTORY SYSTEM</h1>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 mb-2 justify-items-center">
           {BUTTONS.map((b) => (
-            <button key={b.id} onClick={() => { setLoginFor(b.id); setLoginName(''); setLoginPassword(''); setLoginError(''); }} className="bg-indigo-600 text-white rounded-xl py-4 font-bold">{b.name}</button>
+            <button key={b.id} onClick={() => { setLoginFor(b.id); setLoginName(''); setLoginPassword(''); setLoginError(''); }} className="text-center w-full md:w-[85%]">
+              <div className="h-12 md:h-12 bg-gradient-to-b from-[#7c6bff] to-[#6d5efc] text-white rounded-xl px-2 py-1 md:px-3 text-xs md:text-sm font-semibold shadow flex items-center justify-center text-center">{b.name}</div>
+            </button>
           ))}
         </div>
-        <button onClick={() => setShowOld(false)} className="mt-4 text-sm text-gray-500">Back</button>
+        <div className="flex-1 rounded-xl overflow-hidden mb-2 shadow bg-white min-h-0">
+          {banner ? <img src={banner} alt="Banner" className="w-full h-full object-cover object-center" /> : <div className="w-full h-full bg-gradient-to-r from-sky-200 via-blue-100 to-orange-200" />}
+        </div>
+        <div className="text-sm font-semibold mb-2 text-center md:text-right">Powered & Designed by Anlu</div>
+        <div className="bg-white text-gray-900 rounded-xl shadow p-3 mb-2">
+          <h2 className="font-semibold mb-1 text-base">Announcements</h2>
+          {announcements.length === 0 ? (
+            <p className="text-gray-400 text-base">No announcements</p>
+          ) : announcements.slice(0, 1).map((a) => (
+            <div key={a.id} className="text-base md:text-lg">
+              <div className="font-medium text-blue-700">{a.author}</div>
+              <div>{a.text}</div>
+            </div>
+          ))}
+        </div>
       </div>
       {loginFor && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
           <div className="bg-white rounded-xl p-5 w-full max-w-sm">
-            <h2 className="font-bold mb-3">{BUTTONS.find((b) => b.id === loginFor)?.name}</h2>
+            <h2 className="font-bold mb-1">Login</h2>
+            <p className="text-sm text-gray-500 mb-3">{BUTTONS.find((b) => b.id === loginFor)?.name}</p>
             <form onSubmit={(e) => { e.preventDefault(); submitLogin(); }}>
               <input className="w-full border rounded px-3 py-2 mb-2" placeholder="Login Name" value={loginName} onChange={(e) => setLoginName(e.target.value)} />
               <input type="password" className="w-full border rounded px-3 py-2 mb-2" placeholder="Password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} />
               {loginError && <p className="text-red-600 text-sm mb-2">{loginError}</p>}
               <div className="flex gap-3">
                 <button type="button" onClick={() => setLoginFor(null)} className="flex-1 bg-gray-400 text-white py-2 rounded">Cancel</button>
-                <button type="submit" className="flex-1 bg-blue-700 text-white py-2 rounded">Enter</button>
+                <button type="submit" className="flex-1 bg-purple-600 text-white py-2 rounded">Enter</button>
               </div>
             </form>
           </div>
@@ -74,7 +122,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
-      <header className="bg-white px-6 py-4 flex items-center justify-between shadow-sm">
+      <header className="bg-white px-6 py-4 flex items-center shadow-sm">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="flex items-center gap-3">
           <img src="/logo.png" alt="Anlurich" className="h-14 object-contain" />
           <div className="text-left">
@@ -93,12 +141,14 @@ export default function Home() {
         <div className="bg-white rounded-2xl shadow p-5 text-center">
           <h2 className="text-xl font-black text-blue-900">BOSCH POWER TOOLS</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
+          <img src="/bosch-panel.jpg" alt="Bosch Power Tools" className="h-40 mx-auto object-contain mb-2" />
           <p className="text-sm text-gray-600 mb-4">Professional tools for every job. Power, precision and reliability.</p>
-          <button onClick={() => (window.location.href = '/bosch-catalog')} className="w-full bg-blue-900 text-white py-3 rounded-xl font-bold">BOSCH CATALOG</button>
+          <button disabled className="w-full bg-gray-400 text-white py-3 rounded-xl font-bold">Under Development</button>
         </div>
         <div className="bg-white rounded-2xl shadow p-5 text-center">
           <h2 className="text-xl font-black text-blue-900">AUTOMOTIVE REPAIR SERVICE</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
+          <img src="/mechanic.jpg" alt="Anlurich Mechanic" className="h-40 mx-auto object-contain mb-2" />
           <p className="text-sm text-gray-600 mb-4">Expert service for your vehicle. Book an appointment today.</p>
           <button onClick={() => (window.location.href = '/booking')} className="w-full bg-blue-900 text-white py-3 rounded-xl font-bold">BOOK SERVICE</button>
         </div>
