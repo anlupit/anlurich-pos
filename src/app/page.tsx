@@ -125,8 +125,7 @@ export default function Home() {
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="bg-white px-6 py-4 shadow-sm">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="block w-full">
-          <img src="/anlurich-logo.jpg" alt="Anlurich Auto Parts" className="h-40 mx-auto object-contain" style={{ transform: 'scaleX(1.8)' }} />
-          <div className="text-center text-sm text-gray-700 mt-1">Bosch Bldg. Sitio Muzon, Brgy. Puting Kahoy, Silang, Cavite 4118</div>
+          <img src="/anlurich-logo.jpg" alt="Anlurich Auto Parts" className="h-36 mx-auto object-contain" />
         </button>
       </header>
       <main className="max-w-6xl mx-auto p-4 grid md:grid-cols-3 gap-4">
