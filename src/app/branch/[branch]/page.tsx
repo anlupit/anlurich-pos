@@ -263,7 +263,7 @@ export default function BranchDashboard() {
         </div>
       </div>
       <div className="border-b-2 border-black mb-2 shrink-0" />
-      {['anlurich', 'avenders'].includes(branch) && (
+      {['anlurich', 'avenders'].includes(branchId) && (
         <button onClick={() => (window.location.href = '/bookings')} className="bg-blue-900 text-white px-5 py-2 rounded-lg font-bold mb-2">Check Booking Service Schedules</button>
       )}
 
