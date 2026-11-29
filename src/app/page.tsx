@@ -123,9 +123,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
-      <header className="bg-white px-6 py-4 flex items-center shadow-sm">
-        <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="flex items-center gap-3">
-          <img src="/anlurich-logo.jpg" alt="Anlurich" className="h-48 object-contain" />
+      <header className="bg-white px-6 py-4 shadow-sm">
+        <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="block w-full">
+          <img src="/anlurich-logo.jpg" alt="Anlurich Auto Parts" className="h-28 w-full max-w-3xl mx-auto object-contain" />
         </button>
       </header>
       <main className="max-w-6xl mx-auto p-4 grid md:grid-cols-3 gap-4">
@@ -143,8 +143,9 @@ export default function Home() {
           <button disabled className="w-full bg-gray-400 text-white py-3 rounded-xl font-bold">Under Development</button>
         </div>
         <div className="bg-white rounded-2xl shadow overflow-hidden text-center">
-          <img src="/booking-panel.jpg" alt="Automotive Repair Service" className="w-full h-auto" />
-          <button onClick={() => (window.location.href = '/booking')} className="w-full bg-blue-900 text-white py-3 font-bold">BOOK SERVICE</button>
+          <button onClick={() => (window.location.href = '/booking')} className="block w-full">
+            <img src="/booking-panel.jpg" alt="Automotive Repair Service" className="w-full h-auto" />
+          </button>
         </div>
       </main>
       <ChatBox />
