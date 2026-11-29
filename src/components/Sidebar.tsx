@@ -148,7 +148,7 @@ export default function Sidebar() {
     } else setEmployees([]);
   }, [pathname]);
 
-  if (pathname === '/' || pathname.startsWith('/customer') || pathname.startsWith('/mobile') || pathname.startsWith('/iphone')) return null;
+  if (pathname === '/' || pathname.startsWith('/customer') || pathname.includes('booking') || pathname.startsWith('/mobile') || pathname.startsWith('/iphone')) return null;
 
   const logout = () => {
     localStorage.removeItem('anlurich-branch');

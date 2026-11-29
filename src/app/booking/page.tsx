@@ -64,7 +64,7 @@ export default function BookingPage() {
   );
 
   return (
-    <div className="min-h-screen p-4" style={{ background: '#f4f6fb' }}>
+    <div className="min-h-screen p-4 fixed inset-0 overflow-auto z-[150]" style={{ background: '#f4f6fb' }}>
       {pickBranch && (
         <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4">
           <div className="bg-white rounded-xl p-5 w-full max-w-sm text-center">
@@ -74,8 +74,7 @@ export default function BookingPage() {
           </div>
         </div>
       )}
-      <div className="max-w-lg mx-auto bg-white rounded-xl shadow overflow-hidden">
-        <img src="/booking-banner.jpg" alt="Anlurich Auto Parts" className="w-full h-auto block" />
+      <div className="max-w-4xl mx-auto bg-white rounded-xl shadow overflow-hidden grid md:grid-cols-[1fr_240px]">
         <div className="p-5">
           <label className="text-sm font-medium">Customer Name<input className="border rounded px-3 py-2 w-full mt-1" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} /></label>
           <label className="text-sm font-medium">Contact Number<input className="border rounded px-3 py-2 w-full mt-1" value={form.phone} onChange={(e) => set('phone', e.target.value)} /></label>
@@ -109,6 +108,9 @@ export default function BookingPage() {
           </div>
           <label className="text-sm font-medium">Notes<textarea className="border rounded px-3 py-2 w-full mt-1" rows={3} value={form.notes} onChange={(e) => set('notes', e.target.value)} /></label>
           <button onClick={save} disabled={saving} className="bg-green-600 text-white py-3 rounded-lg font-bold disabled:opacity-50">{saving ? 'Saving...' : 'Book Service'}</button>
+        </div>
+        <div className="relative bg-white">
+          <img src="/mechanic.jpg" alt="Anlurich Mechanic" className="w-full h-full object-cover opacity-40" />
         </div>
       </div>
     </div>

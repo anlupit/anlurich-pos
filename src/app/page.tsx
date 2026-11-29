@@ -153,6 +153,7 @@ export default function Home() {
           <button onClick={() => (window.location.href = '/booking')} className="w-full bg-blue-900 text-white py-3 rounded-xl font-bold">BOOK SERVICE</button>
         </div>
       </main>
+      <ChatBox />
       {askKey && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
           <form onSubmit={(e) => { e.preventDefault(); openSecret(); }} className="bg-white rounded-xl p-5 w-full max-w-xs">
