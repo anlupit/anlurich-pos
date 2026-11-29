@@ -123,10 +123,11 @@ export default function Home() {
 
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
-      <header className="bg-white px-6 py-4 shadow-sm">
+      <header className="bg-white px-6 py-4 shadow-sm text-center">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="block w-full">
-          <img src="/anlurich-logo.jpg" alt="Anlurich Auto Parts" className="h-36 mx-auto object-contain" />
+          <img src="/anlurich-logo.jpg" alt="Anlurich Auto Parts" className="h-36 mx-auto object-contain" style={{ transform: 'scaleX(1.6)' }} />
         </button>
+        <div className="text-sm text-gray-700">Bosch bldg Sitio Muzon Puting Kahoy Silang Cavite 4118 (Near SM NUVALI)</div>
       </header>
       <main className="max-w-6xl mx-auto p-4 grid md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl shadow p-5 text-center">
