@@ -125,11 +125,7 @@ export default function Home() {
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="bg-white px-6 py-4 flex items-center shadow-sm">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="flex items-center gap-3">
-          <img src="/logo.png" alt="Anlurich" className="h-14 object-contain" />
-          <div className="text-left">
-            <div className="text-2xl font-black text-blue-900">ANLURICH</div>
-            <div className="text-xs tracking-widest text-gray-500">AUTO PARTS</div>
-          </div>
+          <img src="/anlurich-logo.jpg" alt="Anlurich" className="h-16 object-contain" />
         </button>
       </header>
       <main className="max-w-6xl mx-auto p-4 grid md:grid-cols-3 gap-4">
@@ -146,12 +142,13 @@ export default function Home() {
           <p className="text-sm text-gray-600 mb-4">Professional tools for every job. Power, precision and reliability.</p>
           <button disabled className="w-full bg-gray-400 text-white py-3 rounded-xl font-bold">Under Development</button>
         </div>
-        <div className="bg-white rounded-2xl shadow p-5 text-center">
+        <div className="bg-white rounded-2xl shadow p-5 text-center relative overflow-hidden">
+          <img src="/mechanic.jpg" alt="" className="absolute right-0 bottom-8 h-48 opacity-40 pointer-events-none" />
           <h2 className="text-xl font-black text-blue-900">AUTOMOTIVE REPAIR SERVICE</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
-          <img src="/mechanic.jpg" alt="Anlurich Mechanic" className="h-40 mx-auto object-contain mb-2" />
           <p className="text-sm text-gray-600 mb-4">Expert service for your vehicle. Book an appointment today.</p>
-          <button onClick={() => (window.location.href = '/booking')} className="w-full bg-blue-900 text-white py-3 rounded-xl font-bold">BOOK SERVICE</button>
+          <div className="text-4xl mb-3 text-left ml-4">📅</div>
+          <button onClick={() => (window.location.href = '/booking')} className="w-full bg-blue-900 text-white py-3 rounded-xl font-bold relative">BOOK SERVICE</button>
         </div>
       </main>
       <ChatBox />
