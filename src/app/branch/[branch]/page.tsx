@@ -263,6 +263,9 @@ export default function BranchDashboard() {
         </div>
       </div>
       <div className="border-b-2 border-black mb-2 shrink-0" />
+      {['anlurich', 'avenders'].includes(branch) && (
+        <button onClick={() => (window.location.href = '/bookings')} className="bg-blue-900 text-white px-5 py-2 rounded-lg font-bold mb-2">Check Booking Service Schedules</button>
+      )}
 
       <div className="bg-white rounded-xl shadow p-4 mb-2 shrink-0">
         <div className="flex flex-wrap items-end gap-2 mb-3" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); searchInvoices(); } }}>

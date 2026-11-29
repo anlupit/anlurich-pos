@@ -2,13 +2,7 @@
 
 import { useState } from 'react';
 
-const BRANCHES = [
-  { id: 'anlurich', name: 'Anlurich OPC — Silang, Cavite' },
-  { id: 'avenders', name: 'Avenders Auto Parts — Sta. Rosa' },
-  { id: 'dasma', name: 'Dasma Auto Parts' },
-  { id: 'lipa', name: 'Lipa Auto Parts' },
-  { id: 'sezan', name: 'Sezan Baliwag Auto Parts' },
-];
+const BRANCH = 'anlurich';
 
 const PMS = [
   { name: 'Change Oil', price: 500 },
@@ -32,6 +26,8 @@ export default function BookingPage() {
   const [other, setOther] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState('');
+  const [pickBranch, setPickBranch] = useState(true);
+  const [chosen, setChosen] = useState('');
 
   const set = (field: string, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
   const toggle = (list: string[], value: string, setter: (next: string[]) => void) => {
@@ -47,7 +43,7 @@ export default function BookingPage() {
       pms ? `PMS: ${pmsItems.join(', ') || 'No item selected'}` : '',
       ...other,
     ].filter(Boolean).join(' | ');
-    const row = { ...form, service, pms, pmsItems, other, pmsTotal, id: Date.now().toString(), status: 'Pending', createdAt: new Date().toISOString() };
+    const row = { ...form, branch: chosen || 'anlurich', service, pms, pmsItems, other, pmsTotal, id: Date.now().toString(), status: 'Pending', createdAt: new Date().toISOString() };
     const res = await fetch('/api/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) });
     const body = await res.json().catch(() => ({}));
     setSaving(false);
@@ -69,6 +65,15 @@ export default function BookingPage() {
 
   return (
     <div className="min-h-screen p-4" style={{ background: '#f4f6fb' }}>
+      {pickBranch && (
+        <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 w-full max-w-sm text-center">
+            <div className="font-bold text-lg mb-3">Where do you want to book?</div>
+            <button onClick={() => { setChosen('anlurich'); setPickBranch(false); }} className="w-full bg-blue-900 text-white py-3 rounded-lg mb-2">Anlurich OPC (SILANG CAVITE) near SM NUVALI</button>
+            <button onClick={() => { setChosen('avenders'); setPickBranch(false); }} className="w-full bg-orange-600 text-white py-3 rounded-lg">Avenders Auto Parts (Sta. Rosa Balibago) near Enchanted Kingdom</button>
+          </div>
+        </div>
+      )}
       <div className="max-w-lg mx-auto bg-white rounded-xl shadow overflow-hidden">
         <img src="/booking-banner.jpg" alt="Anlurich Auto Parts" className="w-full h-auto block" />
         <div className="p-5">
@@ -76,11 +81,7 @@ export default function BookingPage() {
           <label className="text-sm font-medium">Contact Number<input className="border rounded px-3 py-2 w-full mt-1" value={form.phone} onChange={(e) => set('phone', e.target.value)} /></label>
           <label className="text-sm font-medium">Plate No.<input className="border rounded px-3 py-2 w-full mt-1" value={form.plateNo} onChange={(e) => set('plateNo', e.target.value)} /></label>
           <label className="text-sm font-medium">Vehicle<input className="border rounded px-3 py-2 w-full mt-1" placeholder="Toyota Innova 2015" value={form.vehicle} onChange={(e) => set('vehicle', e.target.value)} /></label>
-          <label className="text-sm font-medium">Branch
-            <select className="border rounded px-3 py-2 w-full mt-1" value={form.branch} onChange={(e) => set('branch', e.target.value)}>
-              {BRANCHES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          </label>
+          <div className="text-sm font-bold text-blue-900">{chosen === 'avenders' ? 'Avenders Auto Parts — Sta. Rosa Balibago' : 'Anlurich OPC — Silang, Cavite'}</div>
           <div className="border rounded p-3">
             <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={pms} onChange={(e) => setPms(e.target.checked)} /> PMS Service Labor Cost</label>
             {pms && (
