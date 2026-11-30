@@ -72,7 +72,8 @@ export default function ShopPage() {
           <button className="absolute right-1 top-1 bottom-1 px-5 rounded-full text-white font-bold" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>🔍 Search</button>
         </div>
       </div>
-      <div className="max-w-6xl mx-auto p-4">
+      <div className="max-w-6xl mx-auto p-4 relative">
+        <img src="/parts-bg.png" alt="" className="pointer-events-none absolute right-0 top-0 w-[70%] opacity-60" />
         {results.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
             {results.map((p) => <Card key={p.id} p={p} />)}

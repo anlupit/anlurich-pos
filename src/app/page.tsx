@@ -133,6 +133,7 @@ export default function Home() {
           <h2 className="text-xl font-black text-blue-900">AUTOMOTIVE PARTS</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
           <p className="text-sm text-gray-600 mb-4">Quality parts for every vehicle. Search by part name, OEM or vehicle model.</p>
+          <img src="/parts-bg.png" alt="Auto parts" className="h-48 mx-auto object-contain mb-4" />
           <button onClick={() => (window.location.href = '/shop')} className="w-full text-white py-3 rounded-xl font-bold" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>SEARCH PARTS</button>
         </div>
         <div className="bg-white rounded-2xl shadow p-5 text-center">
