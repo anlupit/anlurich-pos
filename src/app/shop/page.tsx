@@ -57,7 +57,7 @@ export default function ShopPage() {
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="px-4 py-4 text-center" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
-        <img src="/letterhead.png" alt="Anlurich OPC" className="h-36 mx-auto object-contain" />
+        <img src="/letterhead-shop.png" alt="Anlurich OPC" className="h-36 mx-auto object-contain" />
       </header>
       <div className="px-4 py-3" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
         <div className="relative max-w-4xl mx-auto">
