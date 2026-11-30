@@ -123,9 +123,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
-      <header className="bg-white px-6 py-4 shadow-sm text-center">
+      <header className="bg-white px-4 py-0 shadow-sm text-center">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="block w-full">
-          <img src="/letterhead.png" alt="Anlurich OPC" className="mx-auto object-contain" style={{ width: '66%', height: 'auto' }} />
+          <img src="/letterhead.png" alt="Anlurich OPC" className="mx-auto object-contain" style={{ width: '42%', height: 'auto' }} />
         </button>
       </header>
       <main className="max-w-6xl mx-auto p-4 grid md:grid-cols-3 gap-4">
