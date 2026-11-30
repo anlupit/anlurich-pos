@@ -56,10 +56,10 @@ export default function ShopPage() {
 
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
-      <header className="px-4 py-4 text-center" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>
+      <header className="px-4 py-4 text-center" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
         <img src="/anlurich-logo.png" alt="Anlurich" className="h-16 mx-auto object-contain bg-white rounded px-2" />
       </header>
-      <div className="px-4 py-3" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>
+      <div className="px-4 py-3" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
         <input className="w-full rounded-full px-5 py-3 text-lg" placeholder="Search part number, brand, or name" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <div className="max-w-6xl mx-auto p-4">
