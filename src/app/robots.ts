@@ -1,5 +1,11 @@
-export default function robots() {
-  return new Response(`User-agent: *\nAllow: /shop\nAllow: /\nSitemap: https://new.anlurichopc.com/sitemap.xml`, {
-    headers: { 'Content-Type': 'text/plain' },
-  });
+import type { MetadataRoute } from 'next';
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+    },
+    sitemap: 'https://new.anlurichopc.com/sitemap.xml',
+  };
 }
