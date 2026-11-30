@@ -126,7 +126,7 @@ export default function Home() {
       <header className="bg-white px-6 py-4 shadow-sm text-center">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="block w-full">
           <div className="flex items-center justify-center gap-3">
-            <div className="text-6xl font-black leading-none" style={{ color: '#007fff' }}>A</div>
+            <img src="/anlurich-logo.png" alt="Anlurich" className="h-28 w-28 object-contain object-left" />
             <div style={{ transform: 'scaleX(1.8)' }}>
               <div className="text-4xl font-black tracking-wide" style={{ background: 'linear-gradient(90deg,#007fff,#7c3aed)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>ANLURICH</div>
               <div className="text-sm font-bold tracking-[0.5em]" style={{ background: 'linear-gradient(90deg,#007fff,#7c3aed)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>AUTO PARTS</div>
