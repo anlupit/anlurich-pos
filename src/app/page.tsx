@@ -125,7 +125,7 @@ export default function Home() {
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="bg-white px-6 py-4 shadow-sm text-center">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="block w-full">
-          <img src="/anlurich-logo.jpg" alt="Anlurich Auto Parts" className="h-36 mx-auto object-contain" style={{ transform: 'scaleX(1.6)' }} />
+          <img src="/anlurich-logo.png" alt="Anlurich Auto Parts" className="h-36 mx-auto object-contain" style={{ transform: 'scaleX(1.6)' }} />
         </button>
         <div className="text-sm text-gray-700">Bosch bldg Sitio Muzon Puting Kahoy Silang Cavite 4118 (Near SM NUVALI)</div>
       </header>
@@ -134,7 +134,7 @@ export default function Home() {
           <h2 className="text-xl font-black text-blue-900">AUTOMOTIVE PARTS</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
           <p className="text-sm text-gray-600 mb-4">Quality parts for every vehicle. Search by part name, OEM or vehicle model.</p>
-          <button disabled className="w-full bg-gray-400 text-white py-3 rounded-xl font-bold">Under Development</button>
+          <button onClick={() => (window.location.href = '/shop')} className="w-full bg-blue-900 text-white py-3 rounded-xl font-bold">SEARCH PARTS</button>
         </div>
         <div className="bg-white rounded-2xl shadow p-5 text-center">
           <h2 className="text-xl font-black text-blue-900">BOSCH POWER TOOLS</h2>
