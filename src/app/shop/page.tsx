@@ -73,7 +73,8 @@ export default function ShopPage() {
         </div>
       </div>
       <div className="max-w-6xl mx-auto p-4 relative">
-        <img src="/parts-bg.png" alt="" className="pointer-events-none absolute right-0 top-0 w-[70%] opacity-60" />
+        <img src="/parts-bg.png" alt="" className="pointer-events-none absolute right-0 top-0 w-[80%] opacity-[0.15] z-0" />
+        <div className="relative z-10">
         {results.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
             {results.map((p) => <Card key={p.id} p={p} />)}
