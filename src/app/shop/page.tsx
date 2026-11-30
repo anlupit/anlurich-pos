@@ -57,7 +57,14 @@ export default function ShopPage() {
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="px-4 py-4 text-center" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
-        <img src="/letterhead-shop.png" alt="Anlurich OPC" className="h-36 mx-auto object-contain" />
+        <div className="flex items-center justify-center gap-4">
+          <img src="/a-logo.png" alt="A" className="h-28 object-contain" />
+          <div className="text-left text-white">
+            <div className="text-4xl font-black">Anlurich OPC</div>
+            <div className="text-sm">Bosch Bldg Sitio Muzon Brgy Puting Kahoy</div>
+            <div className="text-sm">Silang Cavite 4118 Near SM NUVALI</div>
+          </div>
+        </div>
       </header>
       <div className="px-4 py-3" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
         <div className="relative max-w-4xl mx-auto">
