@@ -58,8 +58,8 @@ export default function ShopPage() {
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="relative px-4 py-4 overflow-hidden" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
-        <img src="/mechanic.jpg" alt="" className="absolute right-0 top-0 h-full object-cover" />
-        <div className="relative flex items-center justify-center gap-4">
+        <img src="/mechanic.png" alt="" className="absolute right-16 top-0 h-40 object-contain z-0" />
+        <div className="relative z-10 flex items-center justify-center gap-4">
           <img src="/a-logo.png" alt="A" className="h-28 object-contain" />
           <div className="text-left text-white">
             <img src="/anlurich-text.png" alt="Anlurich" className="h-14 object-contain" />
@@ -68,7 +68,7 @@ export default function ShopPage() {
           </div>
         </div>
       </header>
-      <div className="px-4 py-3" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
+      <div className="relative z-10 px-4 py-3" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
         <div className="relative max-w-4xl mx-auto">
           <input className="w-full rounded-full px-5 py-3 pr-36 text-lg" placeholder="Search part number, brand, or name" value={query} onChange={(e) => setQuery(e.target.value)} />
           <button className="absolute right-1 top-1 bottom-1 px-5 rounded-full text-white font-bold" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>🔍 Search</button>
