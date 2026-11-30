@@ -60,9 +60,9 @@ export default function ShopPage() {
         <div className="flex items-center justify-center gap-4">
           <img src="/a-logo.png" alt="A" className="h-28 object-contain" />
           <div className="text-left text-white">
-            <div className="text-4xl font-black">Anlurich OPC</div>
-            <div className="text-sm">Bosch Bldg Sitio Muzon Brgy Puting Kahoy</div>
-            <div className="text-sm">Silang Cavite 4118 Near SM NUVALI</div>
+            <img src="/anlurich-text.png" alt="Anlurich" className="h-14 object-contain" />
+            <div className="text-lg mt-1">Bosch Bldg Sitio Muzon Brgy Puting Kahoy</div>
+            <div className="text-lg">Silang Cavite 4118 Near SM NUVALI</div>
           </div>
         </div>
       </header>
