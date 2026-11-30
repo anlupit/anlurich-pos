@@ -134,14 +134,14 @@ export default function Home() {
           <h2 className="text-xl font-black text-blue-900">AUTOMOTIVE PARTS</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
           <p className="text-sm text-gray-600 mb-4">Quality parts for every vehicle. Search by part name, OEM or vehicle model.</p>
-          <button onClick={() => (window.location.href = '/shop')} className="w-full bg-blue-900 text-white py-3 rounded-xl font-bold">SEARCH PARTS</button>
+          <button onClick={() => (window.location.href = '/shop')} className="w-full text-white py-3 rounded-xl font-bold" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>SEARCH PARTS</button>
         </div>
         <div className="bg-white rounded-2xl shadow p-5 text-center">
           <h2 className="text-xl font-black text-blue-900">BOSCH POWER TOOLS</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
           <img src="/bosch-panel.jpg" alt="Bosch Power Tools" className="h-64 mx-auto object-contain mb-2" />
           <p className="text-sm text-gray-600 mb-4">Professional tools for every job. Power, precision and reliability.</p>
-          <button disabled className="w-full bg-gray-400 text-white py-3 rounded-xl font-bold">Under Development</button>
+          <button disabled className="w-full text-white py-3 rounded-xl font-bold" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>Under Development</button>
         </div>
         <div className="bg-white rounded-2xl shadow overflow-hidden text-center">
           <button onClick={() => (window.location.href = '/booking')} className="block w-full">

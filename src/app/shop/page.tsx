@@ -13,6 +13,8 @@ type Product = {
   markupPercent?: number;
   sellingPrice?: number;
   photo?: string;
+  featured?: boolean;
+  onSale?: boolean;
 };
 
 const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -23,10 +25,20 @@ const priceOf = (p: Product) => {
   return Math.ceil((cost * (1 + mark / 100)) / 100) * 100;
 };
 
+function Card({ p }: { p: Product }) {
+  return (
+    <a href={`/shop/${p.id}`} className="bg-white rounded-xl shadow p-3 text-left block">
+      <div className="h-24 bg-gray-100 rounded mb-2 flex items-center justify-center">{p.photo ? <img src={p.photo} alt="" className="h-full object-contain" /> : '🔧'}</div>
+      <div className="text-sm font-bold line-clamp-2">{p.name || p.description || p.partNumber}</div>
+      <div className="text-xs text-gray-500">{p.brand} · {p.partNumber}</div>
+      <div className="text-orange-600 font-black mt-1">{p.onSale && p.salePrice ? money(p.salePrice) : money(priceOf(p))}</div>
+    </a>
+  );
+}
+
 export default function ShopPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<Product | null>(null);
 
   useEffect(() => {
     fetch('/api/records?table=products', { cache: 'no-store' })
@@ -35,45 +47,44 @@ export default function ShopPage() {
       .catch(() => setProducts([]));
   }, []);
 
-  const list = products.filter((p) => {
-    const text = `${p.partNumber || ''} ${p.barcode || ''} ${p.name || ''} ${p.brand || ''} ${p.description || ''}`.toLowerCase();
-    return !query.trim() || text.includes(query.trim().toLowerCase());
-  }).slice(0, 60);
+  const featured = products.filter((p) => p.featured).slice(0, 6);
+  const onSale = products.filter((p) => p.onSale).slice(0, 6);
+  const newest = [...products].slice(-6).reverse();
+  const results = query.trim()
+    ? products.filter((p) => `${p.partNumber || ''} ${p.barcode || ''} ${p.name || ''} ${p.brand || ''}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 24)
+    : [];
 
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
-      <header className="bg-white px-4 py-3 shadow-sm text-center">
-        <img src="/anlurich-logo.png" alt="Anlurich" className="h-16 mx-auto object-contain" />
-        <div className="text-xs text-gray-500">Bosch bldg Sitio Muzon Puting Kahoy Silang Cavite 4118 (Near SM NUVALI)</div>
+      <header className="px-4 py-4 text-center" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>
+        <img src="/anlurich-logo.png" alt="Anlurich" className="h-16 mx-auto object-contain bg-white rounded px-2" />
       </header>
-      <div className="bg-orange-500 p-3">
-        <input className="w-full rounded-full px-4 py-3" placeholder="Search part number, brand, or name" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="px-4 py-3" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>
+        <input className="w-full rounded-full px-5 py-3 text-lg" placeholder="Search part number, brand, or name" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
-      <div className="max-w-6xl mx-auto p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
-        {list.map((p) => (
-          <button key={p.id} onClick={() => setSelected(p)} className="bg-white rounded-xl shadow p-3 text-left">
-            <div className="h-28 bg-gray-100 rounded mb-2 flex items-center justify-center overflow-hidden">
-              {p.photo ? <img src={p.photo} alt="" className="h-full object-contain" /> : <span className="text-3xl">🔧</span>}
-            </div>
-            <div className="text-sm font-bold line-clamp-2">{p.name || p.description || p.partNumber}</div>
-            <div className="text-xs text-gray-500">{p.brand} · {p.partNumber}</div>
-            <div className="text-orange-600 font-black mt-1">{money(priceOf(p))}</div>
-          </button>
-        ))}
-        {list.length === 0 && <div className="col-span-full text-center text-gray-400 py-10">No parts found.</div>}
-      </div>
-      {selected && (
-        <div className="fixed inset-0 bg-black/50 z-[200] flex items-end md:items-center justify-center p-4" onClick={() => setSelected(null)}>
-          <div className="bg-white rounded-xl p-5 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <div className="font-black text-lg">{selected.name || selected.partNumber}</div>
-            <div className="text-sm text-gray-500">{selected.brand} · {selected.partNumber}</div>
-            <div className="text-orange-600 text-2xl font-black my-2">{money(priceOf(selected))}</div>
-            <p className="text-sm">{selected.description}</p>
-            <a href="/booking" className="block text-center bg-orange-500 text-white py-3 rounded-xl font-bold mt-4">Inquire / Book</a>
-            <button onClick={() => setSelected(null)} className="w-full mt-2 text-gray-500">Close</button>
+      <div className="max-w-6xl mx-auto p-4">
+        {results.length > 0 && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            {results.map((p) => <Card key={p.id} p={p} />)}
           </div>
+        )}
+        <div className="grid md:grid-cols-2 gap-4 mb-6">
+          <section className="bg-white rounded-2xl p-4 shadow">
+            <h2 className="font-black text-blue-900 mb-3">FEATURED PRODUCTS</h2>
+            <div className="grid grid-cols-2 gap-2">{featured.map((p) => <Card key={p.id} p={p} />)}</div>
+            {featured.length === 0 && <p className="text-gray-400 text-sm">Tick Featured in Product Catalog.</p>}
+          </section>
+          <section className="bg-white rounded-2xl p-4 shadow">
+            <h2 className="font-black text-blue-900 mb-3">PRODUCTS ON SALE</h2>
+            <div className="grid grid-cols-2 gap-2">{onSale.map((p) => <Card key={p.id} p={p} />)}</div>
+            {onSale.length === 0 && <p className="text-gray-400 text-sm">Tick On Sale in Product Catalog.</p>}
+          </section>
         </div>
-      )}
+        <section className="bg-gradient-to-r from-blue-900 to-purple-600 rounded-2xl p-4 text-white">
+          <h2 className="font-black mb-3">NEW ARRIVED PRODUCTS</h2>
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-2">{newest.map((p) => <Card key={p.id} p={p} />)}</div>
+        </section>
+      </div>
     </div>
   );
 }

@@ -122,6 +122,9 @@ export default function ProductCatalogPage() {
       markupPercent: form.markupPercent ? parseFloat(form.markupPercent) : undefined,
       sellingPrice: sellingFromMarkup(form.costPrice, form.markupPercent) ? parseFloat(sellingFromMarkup(form.costPrice, form.markupPercent)) : undefined,
       bufferOrderQty: form.bufferOrderQty ? parseFloat(form.bufferOrderQty) : 0,
+      featured: !!form.featured,
+      onSale: !!form.onSale,
+      salePrice: form.onSale && form.salePrice ? parseFloat(form.salePrice) : undefined,
     };
     const updated = products.map((p) => (p.id === data.id || String(p.partNumber || '').trim().toLowerCase() === data.partNumber.toLowerCase() ? data : p));
     const next = updated.some((p) => p.id === data.id) ? updated : [...updated, data];
@@ -156,6 +159,8 @@ export default function ProductCatalogPage() {
       markupPercent: p.markupPercent != null ? String(p.markupPercent) : '50',
       sellingPrice: p.sellingPrice != null ? Number(p.sellingPrice).toFixed(2) : '',
       bufferOrderQty: p.bufferOrderQty != null ? String(p.bufferOrderQty) : '0',
+      featured: !!(p as any).featured,
+      onSale: !!(p as any).onSale,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -415,6 +420,9 @@ export default function ProductCatalogPage() {
           </div>
           <input type="number" className="border rounded px-2 py-1" placeholder="Reorder Point Qty" value={form.bufferOrderQty} onChange={(e) => setForm({ ...form, bufferOrderQty: e.target.value })} />
           <button type="button" tabIndex={-1} onClick={saveProduct} className="bg-blue-700 text-white px-4 py-1 rounded-lg">{editingId ? 'Update' : 'Add Product'}</button>
+          <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> Featured</label>
+          <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!form.onSale} onChange={(e) => setForm({ ...form, onSale: e.target.checked })} /> On Sale</label>
+          {form.onSale && <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Sale Price" value={form.salePrice || ''} onChange={(e) => setForm({ ...form, salePrice: e.target.value })} />}
           <datalist id="name-suggestions">{nameSuggestions.map((v) => <option key={v} value={v} />)}</datalist>
           <datalist id="make-suggestions">{makeSuggestions.map((v) => <option key={v} value={v} />)}</datalist>
           <datalist id="model-suggestions">{modelSuggestions.map((v) => <option key={v} value={v} />)}</datalist>

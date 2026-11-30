@@ -19,6 +19,9 @@ export type Product = {
   bufferOrderQty?: number;
   reorderPointQty?: number;
   photoUrl?: string;
+  featured?: boolean;
+  onSale?: boolean;
+  salePrice?: number;
 };
 
 const defaultProducts: Product[] = [
