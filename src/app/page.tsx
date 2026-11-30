@@ -125,15 +125,8 @@ export default function Home() {
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="bg-white px-6 py-4 shadow-sm text-center">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="block w-full">
-          <div className="flex items-center justify-center gap-3">
-            <img src="/anlurich-logo.png" alt="Anlurich" className="h-28 w-28 object-contain object-left" />
-            <div style={{ transform: 'scaleX(1.8)' }}>
-              <div className="text-4xl font-black tracking-wide" style={{ background: 'linear-gradient(90deg,#007fff,#7c3aed)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>ANLURICH</div>
-              <div className="text-sm font-bold tracking-[0.5em]" style={{ background: 'linear-gradient(90deg,#007fff,#7c3aed)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>AUTO PARTS</div>
-            </div>
-          </div>
+          <img src="/letterhead.png" alt="Anlurich OPC" className="h-28 mx-auto object-contain" />
         </button>
-        <div className="text-sm text-gray-700">Bosch bldg Sitio Muzon Puting Kahoy Silang Cavite 4118 (Near SM NUVALI)</div>
       </header>
       <main className="max-w-6xl mx-auto p-4 grid md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl shadow p-5 text-center">
