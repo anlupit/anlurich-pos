@@ -15,6 +15,7 @@ type Product = {
   photo?: string;
   featured?: boolean;
   onSale?: boolean;
+  salePrice?: number;
 };
 
 const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -56,8 +57,9 @@ export default function ShopPage() {
 
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
-      <header className="px-4 py-4 text-center" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
-        <div className="flex items-center justify-center gap-4">
+      <header className="relative px-4 py-4 overflow-hidden" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
+        <img src="/mechanic.jpg" alt="" className="absolute right-0 top-0 h-full object-cover" />
+        <div className="relative flex items-center justify-center gap-4">
           <img src="/a-logo.png" alt="A" className="h-28 object-contain" />
           <div className="text-left text-white">
             <img src="/anlurich-text.png" alt="Anlurich" className="h-14 object-contain" />
@@ -75,27 +77,28 @@ export default function ShopPage() {
       <div className="max-w-6xl mx-auto p-4 relative">
         <img src="/parts-bg.png" alt="" className="pointer-events-none absolute right-0 top-0 w-[80%] opacity-[0.15] z-0" />
         <div className="relative z-10">
-        {results.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            {results.map((p) => <Card key={p.id} p={p} />)}
+          {results.length > 0 && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+              {results.map((p) => <Card key={p.id} p={p} />)}
+            </div>
+          )}
+          <div className="grid md:grid-cols-2 gap-4 mb-6">
+            <section className="bg-white rounded-2xl p-4 shadow">
+              <h2 className="font-black text-blue-900 mb-3">FEATURED PRODUCTS</h2>
+              <div className="grid grid-cols-2 gap-2">{featured.map((p) => <Card key={p.id} p={p} />)}</div>
+              {featured.length === 0 && <p className="text-gray-400 text-sm">Tick Featured in Product Catalog.</p>}
+            </section>
+            <section className="bg-white rounded-2xl p-4 shadow">
+              <h2 className="font-black text-blue-900 mb-3">PRODUCTS ON SALE</h2>
+              <div className="grid grid-cols-2 gap-2">{onSale.map((p) => <Card key={p.id} p={p} />)}</div>
+              {onSale.length === 0 && <p className="text-gray-400 text-sm">Tick On Sale in Product Catalog.</p>}
+            </section>
           </div>
-        )}
-        <div className="grid md:grid-cols-2 gap-4 mb-6">
-          <section className="bg-white rounded-2xl p-4 shadow">
-            <h2 className="font-black text-blue-900 mb-3">FEATURED PRODUCTS</h2>
-            <div className="grid grid-cols-2 gap-2">{featured.map((p) => <Card key={p.id} p={p} />)}</div>
-            {featured.length === 0 && <p className="text-gray-400 text-sm">Tick Featured in Product Catalog.</p>}
-          </section>
-          <section className="bg-white rounded-2xl p-4 shadow">
-            <h2 className="font-black text-blue-900 mb-3">PRODUCTS ON SALE</h2>
-            <div className="grid grid-cols-2 gap-2">{onSale.map((p) => <Card key={p.id} p={p} />)}</div>
-            {onSale.length === 0 && <p className="text-gray-400 text-sm">Tick On Sale in Product Catalog.</p>}
+          <section className="bg-gradient-to-r from-blue-900 to-purple-600 rounded-2xl p-4 text-white">
+            <h2 className="font-black mb-3">NEW ARRIVED PRODUCTS</h2>
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-2">{newest.map((p) => <Card key={p.id} p={p} />)}</div>
           </section>
         </div>
-        <section className="bg-gradient-to-r from-blue-900 to-purple-600 rounded-2xl p-4 text-white">
-          <h2 className="font-black mb-3">NEW ARRIVED PRODUCTS</h2>
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-2">{newest.map((p) => <Card key={p.id} p={p} />)}</div>
-        </section>
       </div>
     </div>
   );
