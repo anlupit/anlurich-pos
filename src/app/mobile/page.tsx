@@ -99,12 +99,12 @@ export default function MobileParts() {
     const barcode = newProduct.barcode.trim().toLowerCase();
     const part = newProduct.partNumber.trim().toLowerCase();
     const brand = newProduct.brand.trim().toLowerCase();
-    if (barcode && products.some((p) => String(p.barcode || '').trim().toLowerCase() === barcode)) {
-      return alert('This product is already encoded');
-    }
-    if (!barcode && products.some((p) => String(p.partNumber || '').trim().toLowerCase() === part && String(p.brand || '').trim().toLowerCase() === brand)) {
-      return alert('This Product is Already Encoded.');
-    }
+    const catalogRes = await fetch('/api/records?table=products', { cache: 'no-store' }).catch(() => null);
+    const catalog = catalogRes && catalogRes.ok ? await catalogRes.json().catch(() => []) : [];
+    const all = [...(Array.isArray(catalog) ? catalog : []), ...products];
+    const sameBarcode = barcode && all.some((p) => String(p.barcode || '').trim().toLowerCase() === barcode);
+    const samePart = all.some((p) => String(p.partNumber || '').trim().toLowerCase() === part && (!brand || String(p.brand || '').trim().toLowerCase() === brand));
+    if (sameBarcode || samePart) return alert('This product is already encoded');
     savingRef.current = true;
     setSaving(true);
     const item = {
