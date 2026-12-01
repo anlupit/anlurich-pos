@@ -10,6 +10,7 @@ type Product = {
   sellingPrice?: number;
   costPrice?: number;
   markupPercent?: number;
+  photo?: string;
 };
 
 async function loadProducts(): Promise<Product[]> {
@@ -20,6 +21,20 @@ async function loadProducts(): Promise<Product[]> {
     return Array.isArray(rows) ? rows : [];
   } catch {
     return [];
+  }
+}
+
+async function loadPhoto(partNumber?: string): Promise<string> {
+  if (!partNumber) return '';
+  try {
+    const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://new.anlurichopc.com';
+    const res = await fetch(`${base}/api/records?table=product_images`, { cache: 'no-store' });
+    const rows = await res.json();
+    const key = partNumber.toLowerCase();
+    const hit = (Array.isArray(rows) ? rows : []).find((r: any) => String(r.partNumber || r.id || '').toLowerCase() === key);
+    return hit?.zoom || hit?.thumb || '';
+  } catch {
+    return '';
   }
 }
 
@@ -40,6 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const product = products.find((p) => p.id === id);
   if (!product) return <div className="p-6">Part not found. <Link href="/shop">Back to shop</Link></div>;
   const price = product.sellingPrice || Math.ceil((Number(product.costPrice || 0) * (1 + Number(product.markupPercent || 50) / 100)) / 100) * 100;
+  const photo = product.photo || await loadPhoto(product.partNumber);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -53,6 +69,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     <div className="min-h-screen p-4 max-w-xl mx-auto">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Link href="/shop" className="text-blue-700">← Back to shop</Link>
+      {photo && <img src={photo} alt={product.partNumber || ''} className="w-full max-h-80 object-contain bg-gray-50 rounded-xl mt-3" />}
       <h1 className="text-2xl font-black mt-3">{product.name || product.partNumber}</h1>
       <div className="text-gray-500">{product.brand} · {product.partNumber}</div>
       <div className="text-orange-600 text-3xl font-black my-3">₱{price.toLocaleString()}</div>
