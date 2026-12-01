@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { currentBranch } from '../../lib/branchData';
 
-type Tool = { id: string; oemNo?: string; partNumber: string; name: string; category: string; description: string; costPrice: number; sellingPrice: number; qty: number; featured?: boolean; onSale?: boolean; salePrice?: number };
+type Tool = { id: string; oemNo?: string; partNumber: string; name: string; category: string; description: string; costPrice: number; sellingPrice: number; qty: number; featured?: boolean; onSale?: boolean; salePrice?: number; photo?: string };
 
 const KEY = 'anlurich-bosch-products';
 const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -24,7 +24,7 @@ async function deleteTool(id: string) {
 export default function BoschCatalogPage() {
   const [allowed, setAllowed] = useState(false);
   const [rows, setRows] = useState<Tool[]>([]);
-  const [form, setForm] = useState({ oemNo: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0', featured: false, onSale: false, salePrice: '' });
+  const [form, setForm] = useState({ oemNo: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0', featured: false, onSale: false, salePrice: '', photo: '' });
   const [editing, setEditing] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -55,11 +55,12 @@ export default function BoschCatalogPage() {
       featured: !!form.featured,
       onSale: !!form.onSale,
       salePrice: form.onSale && form.salePrice ? Number(form.salePrice) : undefined,
+      photo: form.photo || undefined,
     };
     const next = editing ? rows.map((r) => r.id === editing ? item : r) : [...rows, item];
     setRows(next);
     await saveTool(item);
-    setForm({ oemNo: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0', featured: false, onSale: false, salePrice: '' });
+    setForm({ oemNo: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0', featured: false, onSale: false, salePrice: '', photo: '' });
     setEditing(null);
   };
 
@@ -73,8 +74,8 @@ export default function BoschCatalogPage() {
   const downloadTemplate = async () => {
     const XLSX = await import('xlsx');
     const sheet = XLSX.utils.aoa_to_sheet([
-      ['Part Number', 'Name', 'Category', 'Description', 'Cost', 'Selling', 'Qty'],
-      ['06019F6000', 'Drill GSB 13 RE', 'Drills', 'Impact drill 600W', 2500, 3990, 5],
+      ['Bosch OEM No.', 'Part Number', 'Name', 'Category', 'Description', 'Cost', 'Selling', 'Qty', 'Featured', 'On Sale', 'Sale Price'],
+      ['06013875K0', 'GEX 125-1 AE', 'Random Orbital Sander', 'Blue', 'GEX 125-1 AE Orbital Sander 250w / 125 mm', 4515, 6800, 20, 'Yes', '', ''],
     ]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet, 'Bosch');
@@ -101,6 +102,7 @@ export default function BoschCatalogPage() {
     };
     const items = incoming.map((r, i) => ({
       id: Date.now().toString() + i,
+      oemNo: text(r, ['Bosch OEM No.', 'OEM No', 'OEM']),
       partNumber: text(r, ['Part Number', 'Part No']),
       name: text(r, ['Name', 'Product Name']),
       category: text(r, ['Category']),
@@ -108,6 +110,9 @@ export default function BoschCatalogPage() {
       costPrice: num(r, ['Cost', 'Cost Price']),
       sellingPrice: num(r, ['Selling', 'Selling Price']),
       qty: num(r, ['Qty', 'Quantity']),
+      featured: /yes|true|1/i.test(text(r, ['Featured'])),
+      onSale: /yes|true|1/i.test(text(r, ['On Sale', 'OnSale'])),
+      salePrice: num(r, ['Sale Price', 'SalePrice']),
     })).filter((r) => r.partNumber && r.name);
     if (!items.length) return alert('No valid rows. Need Part Number and Name.');
     const next = [...rows];
@@ -150,16 +155,30 @@ export default function BoschCatalogPage() {
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> Featured</label>
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!form.onSale} onChange={(e) => setForm({ ...form, onSale: e.target.checked })} /> On Sale</label>
         {form.onSale && <input type="number" className="border rounded px-3 py-2" placeholder="Sale Price" value={form.salePrice} onChange={(e) => setForm({ ...form, salePrice: e.target.value })} />}
+        <div className="md:col-span-4 border-2 border-dashed border-blue-500 rounded-xl p-4 bg-blue-50 my-2">
+          <div className="font-bold text-blue-800 text-lg mb-2">📷 Upload Product Photo (for Store Front)</div>
+          <input type="file" accept="image/*" className="block w-full text-base bg-white border rounded px-3 py-2" onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => setForm({ ...form, photo: String(reader.result || '') });
+            reader.readAsDataURL(file);
+          }} />
+          {form.photo && <img src={form.photo} alt="" className="mt-3 h-40 object-contain bg-white rounded border mx-auto" />}
+        </div>
         <button onClick={save} className="text-white rounded px-3 py-2" style={{ background: '#7aa2f7' }}>{editing ? 'Update' : 'Add Bosch Item'}</button>
       </div>
-      <div className="flex gap-2 mb-3">
-        <button onClick={downloadTemplate} className="text-white px-4 py-2 rounded" style={{ background: '#4169e1' }}>Download Template</button>
-        <label className="text-white px-4 py-2 rounded cursor-pointer" style={{ background: '#7aa2f7' }}>
-          Mass Upload Excel
+      <div className="flex gap-2 mb-4">
+        <button onClick={downloadTemplate} className="text-white px-5 py-2 rounded font-bold shadow" style={{ background: '#1d4ed8' }}>📥 Download Template</button>
+        <label className="text-white px-5 py-2 rounded cursor-pointer font-bold shadow" style={{ background: '#2563eb' }}>
+          📤 Mass Upload Excel
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleExcel} />
         </label>
       </div>
-      <input className="border rounded px-3 py-2 mb-3" placeholder="Search part, name, category" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="flex items-center gap-2 mb-3">
+        <label className="font-bold text-blue-800 whitespace-nowrap">🔍 Search:</label>
+        <input className="border-2 border-blue-500 rounded-lg px-3 py-2 flex-1 max-w-md" placeholder="Part number, name, or category" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       <div className="bg-white rounded-xl shadow overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-white" style={{ background: '#7aa2f7' }}>
@@ -187,7 +206,7 @@ export default function BoschCatalogPage() {
                 <td className="p-2 text-right">{money(r.sellingPrice)}</td>
                 <td className="p-2 text-right">{r.qty}</td>
                 <td className="p-2 text-right">
-                  <button onClick={() => { setEditing(r.id); setForm({ oemNo: r.oemNo || '', partNumber: r.partNumber, name: r.name, category: r.category, description: r.description, costPrice: String(r.costPrice), sellingPrice: String(r.sellingPrice), qty: String(r.qty), featured: !!r.featured, onSale: !!r.onSale, salePrice: r.salePrice ? String(r.salePrice) : '' }); }} className="text-blue-700 mr-2">Edit</button>
+                  <button onClick={() => { setEditing(r.id); setForm({ oemNo: r.oemNo || '', partNumber: r.partNumber, name: r.name, category: r.category, description: r.description, costPrice: String(r.costPrice), sellingPrice: String(r.sellingPrice), qty: String(r.qty), featured: !!r.featured, onSale: !!r.onSale, salePrice: r.salePrice ? String(r.salePrice) : '', photo: r.photo || '' }); }} className="text-blue-700 mr-2">Edit</button>
                   <button onClick={() => remove(r.id)} className="text-red-600">Delete</button>
                 </td>
               </tr>
