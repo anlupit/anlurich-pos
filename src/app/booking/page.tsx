@@ -80,9 +80,13 @@ export default function BookingPage() {
           </div>
         </div>
       )}
-      <div className="min-h-screen grid md:grid-cols-2">
-        <div className="p-5 bg-white">
-          <button onClick={() => (window.location.href = '/')} className="mb-3 bg-gray-500 text-white px-4 py-2 rounded-lg">Back</button>
+      <div className="min-h-screen">
+        <header className="px-4 py-4 text-center" style={{ background: 'linear-gradient(90deg,#bfdbfe,#ddd6fe)' }}>
+          <h1 className="text-2xl font-black text-blue-900">Service Repair Booking</h1>
+          <div className="h-1 w-16 bg-yellow-400 mx-auto mt-2" />
+        </header>
+        <div className="grid md:grid-cols-2 max-w-6xl mx-auto p-4 gap-4">
+        <div className="p-5 bg-white rounded-2xl shadow border border-gray-200 flex flex-col gap-3">
           <label className="text-sm font-medium">Customer Name<input className="border rounded px-3 py-2 w-full mt-1" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} /></label>
           <label className="text-sm font-medium">Contact Number<input className="border rounded px-3 py-2 w-full mt-1" value={form.phone} onChange={(e) => set('phone', e.target.value)} /></label>
           <label className="text-sm font-medium">Plate No.<input className="border rounded px-3 py-2 w-full mt-1" value={form.plateNo} onChange={(e) => set('plateNo', e.target.value)} /></label>
@@ -114,10 +118,14 @@ export default function BookingPage() {
             <label className="text-sm font-medium">Time<input type="time" className="border rounded px-3 py-2 w-full mt-1" value={form.time} onChange={(e) => set('time', e.target.value)} /></label>
           </div>
           <label className="text-sm font-medium">Notes<textarea className="border rounded px-3 py-2 w-full mt-1" rows={3} value={form.notes} onChange={(e) => set('notes', e.target.value)} /></label>
-          <button onClick={save} disabled={saving} className="bg-green-600 text-white py-3 rounded-lg font-bold disabled:opacity-50">{saving ? 'Saving...' : 'Book Service'}</button>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <button onClick={() => (window.location.href = '/')} className="text-white py-3 rounded-xl font-bold" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>Back</button>
+            <button onClick={save} disabled={saving} className="text-white py-3 rounded-xl font-bold disabled:opacity-50" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>{saving ? 'Saving...' : 'Book Service'}</button>
+          </div>
         </div>
-        <div className="min-h-[50vh] md:min-h-screen bg-white">
+        <div className="min-h-[50vh] md:min-h-screen bg-white rounded-2xl shadow border border-gray-200">
           <img src="/mechanic.jpg" alt="Anlurich Mechanic" className="w-full h-full object-contain object-center" />
+        </div>
         </div>
       </div>
     </div>
