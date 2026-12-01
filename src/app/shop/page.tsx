@@ -39,20 +39,42 @@ function Card({ p }: { p: Product }) {
 
 export default function ShopPage() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [query, setQuery] = useState('');
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [brand, setBrand] = useState('');
+  const [name, setName] = useState('');
+  const [desc, setDesc] = useState('');
 
   useEffect(() => {
     fetch('/api/records?table=products', { cache: 'no-store' })
       .then((r) => r.json())
       .then((rows) => setProducts(Array.isArray(rows) ? rows : []))
       .catch(() => setProducts([]));
+    fetch('/api/records?table=product_images', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((rows) => {
+        const map: Record<string, string> = {};
+        (Array.isArray(rows) ? rows : []).forEach((row: any) => {
+          const key = String(row.partNumber || row.id || '').toLowerCase();
+          if (key && (row.thumb || row.zoom)) map[key] = row.thumb || row.zoom;
+        });
+        setPhotos(map);
+      })
+      .catch(() => setPhotos({}));
   }, []);
 
-  const featured = products.filter((p) => p.featured).slice(0, 6);
-  const onSale = products.filter((p) => p.onSale).slice(0, 6);
-  const newest = [...products].slice(-6).reverse();
-  const results = query.trim()
-    ? products.filter((p) => `${p.partNumber || ''} ${p.barcode || ''} ${p.name || ''} ${p.brand || ''}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 24)
+  const withPhoto = (list: Product[]) => list.map((p) => ({ ...p, photo: p.photo || photos[String(p.partNumber || '').toLowerCase()] || photos[String(p.id || '').toLowerCase()] }));
+  const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort();
+  const names = [...new Set(products.map((p) => p.name).filter(Boolean))].sort();
+  const descs = [...new Set(products.map((p) => p.description).filter(Boolean))].sort();
+  const featured = withPhoto(products.filter((p) => p.featured).slice(0, 6));
+  const onSale = withPhoto(products.filter((p) => p.onSale).slice(0, 6));
+  const newest = withPhoto([...products].slice(-6).reverse());
+  const results = (brand.trim() || name.trim() || desc.trim())
+    ? withPhoto(products.filter((p) =>
+      (!brand.trim() || String(p.brand || '').toLowerCase().includes(brand.trim().toLowerCase()))
+      && (!name.trim() || `${p.name || ''} ${p.partNumber || ''}`.toLowerCase().includes(name.trim().toLowerCase()))
+      && (!desc.trim() || String(p.description || '').toLowerCase().includes(desc.trim().toLowerCase()))
+    ).slice(0, 24))
     : [];
 
   return (
@@ -68,9 +90,25 @@ export default function ShopPage() {
         </div>
       </header>
       <div className="relative z-10 px-4 py-3" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
-        <div className="relative max-w-4xl mx-auto">
-          <input className="w-full rounded-full px-5 py-3 pr-36 text-lg" placeholder="Search part number, brand, or name" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <button className="absolute right-1 top-1 bottom-1 px-5 rounded-full text-white font-bold" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>🔍 Search</button>
+        <div className="max-w-4xl mx-auto grid md:grid-cols-3 gap-3">
+          <label className="text-white text-sm font-bold">Search by Brand
+            <select className="w-full rounded-full px-5 py-3 text-lg text-gray-900 font-normal mt-1" value={brand} onChange={(e) => setBrand(e.target.value)}>
+              <option value="">All brands</option>
+              {brands.map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+          </label>
+          <label className="text-white text-sm font-bold">Search by Product Name
+            <select className="w-full rounded-full px-5 py-3 text-lg text-gray-900 font-normal mt-1" value={name} onChange={(e) => setName(e.target.value)}>
+              <option value="">All product names</option>
+              {names.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label className="text-white text-sm font-bold">Search by Description
+            <select className="w-full rounded-full px-5 py-3 text-lg text-gray-900 font-normal mt-1" value={desc} onChange={(e) => setDesc(e.target.value)}>
+              <option value="">All descriptions</option>
+              {descs.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </label>
         </div>
       </div>
       <div className="max-w-6xl mx-auto p-4 relative">
