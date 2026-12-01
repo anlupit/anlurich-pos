@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { currentBranch, loadSharedSuppliers, saveBranchSuppliers, loadBranchSuppliers } from '../../lib/branchData';
 
 type Tool = { id: string; partNumber: string; name: string; category: string; description: string; costPrice: number; sellingPrice: number; qty: number };
-type Line = { id: string; barcode: string; partNumber: string; productName: string; description: string; segment: string; qty: number; unit: string; price: number };
+type Line = { id: string; barcode: string; oemNo: string; partNumber: string; productName: string; description: string; segment: string; qty: number; unit: string; price: number };
 const SEGMENTS = ['Accessories', 'Blue', 'COC', 'Garden', 'Measuring', 'Parts and Handtools'];
-const emptyLine = (): Line => ({ id: Date.now().toString(), barcode: '', partNumber: '', productName: '', description: '', segment: '', qty: 0, unit: 'pc', price: 0 });
+const emptyLine = (): Line => ({ id: Date.now().toString(), barcode: '', oemNo: '', partNumber: '', productName: '', description: '', segment: '', qty: 0, unit: 'pc', price: 0 });
 
 function PriceField({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   const [text, setText] = useState<string | null>(null);
@@ -190,15 +190,15 @@ export default function BoschSupplierInvoicePage() {
           <thead className="text-white" style={{ background: '#002366' }}>
             <tr>
               <th className="p-2 text-center">Barcode</th>
+              <th className="p-2 text-center">Bosch OEM No.</th>
               <th className="p-2 text-center">Part Number</th>
               <th className="p-2 text-center">Product Name</th>
               <th className="p-2 text-center">Description</th>
               <th className="p-2 text-center">Segment</th>
               <th className="p-2 text-center">Qty</th>
               <th className="p-2 text-center">Unit</th>
-              <th className="p-2 text-center">Net Amount</th>
-              <th className="p-2 text-center">12% VAT</th>
-              <th className="p-2 text-center">Grand Total</th>
+              <th className="p-2 text-center">Price</th>
+              <th className="p-2 text-center">Total</th>
               <th></th>
             </tr>
           </thead>
@@ -206,6 +206,7 @@ export default function BoschSupplierInvoicePage() {
             {lines.map((l) => (
               <tr key={l.id} className="border-t">
                 <td className="p-1"><input className="border rounded px-1 py-1 text-center" style={{ width: '16ch' }} value={l.barcode} onChange={(e) => setLines(lines.map((x) => x.id === l.id ? { ...x, barcode: e.target.value } : x))} /></td>
+                <td className="p-1"><input className="border rounded px-1 py-1 text-center" style={{ width: '16ch' }} value={l.oemNo} onChange={(e) => setLines(lines.map((x) => x.id === l.id ? { ...x, oemNo: e.target.value } : x))} /></td>
                 <td className="p-1 relative">
                   <input className="border rounded px-1 py-1 text-center" style={{ width: '16ch' }} value={l.partNumber} onChange={(e) => { setLines(lines.map((x) => x.id === l.id ? { ...x, partNumber: e.target.value } : x)); suggestFor(l.id, e.target.value); }} />
                   {suggest?.id === l.id && (
@@ -225,8 +226,7 @@ export default function BoschSupplierInvoicePage() {
                 <td className="p-1 text-center"><input inputMode="numeric" className="border rounded text-center" style={{ width: '6ch' }} value={l.qty || ''} onChange={(e) => setLines(lines.map((x) => x.id === l.id ? { ...x, qty: parseInt(e.target.value.replace(/[^0-9]/g, '')) || 0 } : x))} /></td>
                 <td className="p-1 text-center"><input className="border rounded text-center" style={{ width: '6ch' }} value={l.unit} onChange={(e) => setLines(lines.map((x) => x.id === l.id ? { ...x, unit: e.target.value } : x))} /></td>
                 <td className="p-1 text-center"><PriceField value={Number(l.price || 0)} onChange={(n) => setLines(lines.map((x) => x.id === l.id ? { ...x, price: n } : x))} /></td>
-                <td className="p-1 text-center">{money(vatAmount(l))}</td>
-                <td className="p-1 text-center font-bold">{money(lineTotal(l))}</td>
+                <td className="p-1 text-center font-bold">{money(Number(l.qty || 0) * Number(l.price || 0))}</td>
                 <td className="p-1 text-center"><button onClick={() => setLines(lines.length === 1 ? [emptyLine()] : lines.filter((x) => x.id !== l.id))} className="text-red-600">X</button></td>
               </tr>
             ))}
