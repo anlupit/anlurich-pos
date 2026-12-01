@@ -3,6 +3,16 @@
 import { useEffect, useState } from 'react';
 import { formatDate } from '../lib/branchData';
 
+const ICONS: Record<string, string> = {
+  'Add Supplier': '➕',
+  'Record Supplier Invoice': '📄',
+  'Record Bosch Invoice': '🔧',
+  'Search Bosch Invoice': '🔍',
+  'Search Purchase Invoice': '🔎',
+  'Supplier Return': '↩️',
+  'Company Expense': '💰',
+};
+
 export default function GroupPage({ title, items }: { title: string; items: { href: string; label: string }[] }) {
   const [logo, setLogo] = useState('');
   const today = new Date().toISOString().split('T')[0];
@@ -25,8 +35,11 @@ export default function GroupPage({ title, items }: { title: string; items: { hr
       <div className="text-xs text-gray-500 mb-6">Choose a form</div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
         {items.map((item) => (
-          <a key={item.href} href={item.href} className="bg-blue-700 hover:bg-blue-800 text-white rounded-xl px-5 py-6 font-semibold shadow flex items-center justify-between">
-            <span>{item.label}</span>
+          <a key={item.href} href={item.href} className="bg-blue-700 hover:bg-blue-800 text-white rounded-xl px-5 py-6 font-semibold shadow flex items-center justify-between gap-3">
+            <span className="flex items-center gap-3">
+              <span className="text-2xl">{ICONS[item.label] || '📌'}</span>
+              <span>{item.label}</span>
+            </span>
             <span className="text-xl">›</span>
           </a>
         ))}
