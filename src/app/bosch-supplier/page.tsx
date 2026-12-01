@@ -14,7 +14,7 @@ function PriceField({ value, onChange }: { value: number; onChange: (n: number) 
   return (
     <input
       inputMode="decimal"
-      className="border rounded text-center"
+      className="border rounded px-1 py-1 text-center"
       style={{ width: '12ch' }}
       value={shown}
       onFocus={() => setText(value ? String(value) : '')}
@@ -225,8 +225,8 @@ export default function BoschSupplierInvoicePage() {
                     {SEGMENTS.map((s) => <option key={s}>{s}</option>)}
                   </select>
                 </td>
-                <td className="p-1 text-center"><input inputMode="numeric" className="border rounded text-center" style={{ width: '6ch' }} value={l.qty || ''} onChange={(e) => setLines(lines.map((x) => x.id === l.id ? { ...x, qty: parseInt(e.target.value.replace(/[^0-9]/g, '')) || 0 } : x))} /></td>
-                <td className="p-1 text-center"><input className="border rounded text-center" style={{ width: '6ch' }} value={l.unit} onChange={(e) => setLines(lines.map((x) => x.id === l.id ? { ...x, unit: e.target.value } : x))} /></td>
+                <td className="p-1 text-center"><input inputMode="numeric" className="border rounded px-1 py-1 text-center" style={{ width: '6ch' }} value={l.qty || ''} onChange={(e) => setLines(lines.map((x) => x.id === l.id ? { ...x, qty: parseInt(e.target.value.replace(/[^0-9]/g, '')) || 0 } : x))} /></td>
+                <td className="p-1 text-center"><input className="border rounded px-1 py-1 text-center" style={{ width: '6ch' }} value={l.unit} onChange={(e) => setLines(lines.map((x) => x.id === l.id ? { ...x, unit: e.target.value } : x))} /></td>
                 <td className="p-1 text-center"><PriceField value={Number(l.price || 0)} onChange={(n) => setLines(lines.map((x) => x.id === l.id ? { ...x, price: n } : x))} /></td>
                 <td className="p-1 text-center font-bold">{money(Number(l.qty || 0) * Number(l.price || 0))}</td>
                 <td className="p-1 text-center"><button onClick={() => setLines(lines.length === 1 ? [emptyLine()] : lines.filter((x) => x.id !== l.id))} className="text-red-600">X</button></td>
