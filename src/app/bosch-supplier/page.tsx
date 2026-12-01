@@ -93,9 +93,11 @@ export default function BoschSupplierInvoicePage() {
   const netOfVat = (l: Line) => l.qty * l.price;
   const vatAmount = (l: Line) => netOfVat(l) * 0.12;
   const lineTotal = (l: Line) => netOfVat(l) + vatAmount(l);
-  const netTotal = lines.reduce((n, l) => n + netOfVat(l), 0);
-  const vatTotal = lines.reduce((n, l) => n + vatAmount(l), 0);
-  const total = lines.reduce((n, l) => n + lineTotal(l), 0);
+  const total = lines.reduce((n, l) => n + Number(l.qty || 0) * Number(l.price || 0), 0);
+  const netTotal = total / 1.12;
+  const vatTotal = total - netTotal;
+  const ewt = netTotal * 0.01;
+  const afterEwt = total - ewt;
 
   const save = async () => {
     if (savingRef.current) return;
@@ -236,9 +238,11 @@ export default function BoschSupplierInvoicePage() {
       </div>
       <div className="bg-white rounded-xl shadow p-4 mb-4" style={{ maxWidth: '420px' }}>
         <div className="font-bold text-lg mb-2" style={{ color: '#002366' }}>2. Totals</div>
-        <div className="flex justify-between py-1"><span>Net of VAT Total Amount</span><b>{money(netTotal)}</b></div>
-        <div className="flex justify-between py-1 text-red-700"><span>12% VAT Total Amount</span><b>{money(vatTotal)}</b></div>
-        <div className="flex justify-between py-2 border-t-2 border-black text-xl font-black"><span>Grand Total Amount</span><span>{money(total)}</span></div>
+        <div className="flex justify-between py-1"><span>Net of Vat</span><b>{money(netTotal)}</b></div>
+        <div className="flex justify-between py-1 text-red-700"><span>12% VAT</span><b>{money(vatTotal)}</b></div>
+        <div className="flex justify-between py-2 border-t-2 border-black text-xl font-black"><span>Grand Total</span><span>{money(total)}</span></div>
+        <div className="flex justify-between py-1 text-red-700"><span>Less EWT 1%</span><b>{money(ewt)}</b></div>
+        <div className="flex justify-between py-2 border-t-2 border-black text-xl font-black"><span>Total Amount</span><span>{money(afterEwt)}</span></div>
       </div>
       <button onClick={save} disabled={saving} className="text-white px-6 py-3 rounded-lg font-bold disabled:opacity-60" style={{ background: '#002366' }}>{saving ? 'SAVING...' : 'Save Invoice'}</button>
     </div>
