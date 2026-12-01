@@ -57,9 +57,8 @@ export default function ShopPage() {
 
   return (
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
-      <header className="relative px-4 py-4 overflow-hidden" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
-        <img src="/mechanic.png" alt="" className="absolute right-16 top-0 h-40 object-contain z-0" />
-        <div className="relative z-10 flex items-center justify-center gap-4">
+      <header className="px-4 py-4 text-center" style={{ background: 'linear-gradient(90deg,#2563eb,#7c3aed)' }}>
+        <div className="flex items-center justify-center gap-4">
           <img src="/a-logo.png" alt="A" className="h-28 object-contain" />
           <div className="text-left text-white">
             <img src="/anlurich-text.png" alt="Anlurich" className="h-14 object-contain" />

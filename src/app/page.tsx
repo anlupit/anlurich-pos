@@ -141,13 +141,13 @@ export default function Home() {
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
           <p className="text-base text-gray-700 mb-2">Professional tools for every job. Power, precision and reliability.</p>
           <img src="/bosch-panel.jpg" alt="Bosch Power Tools" className="h-80 mx-auto object-contain mb-2" />
-          <button onClick={() => (window.location.href = '/bosch-catalog')} className="w-full text-white py-3 rounded-xl font-bold mt-auto" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>SEARCH TOOLS</button>
+          <button onClick={() => (window.location.href = '/bosch-shop')} className="w-full text-white py-3 rounded-xl font-bold mt-auto" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>SEARCH TOOLS</button>
         </div>
         <div className="bg-white rounded-2xl shadow p-5 text-center flex flex-col">
           <h2 className="text-xl font-black text-blue-900">AUTOMOTIVE REPAIR SERVICE</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
           <p className="text-base text-gray-700 mb-2">Book your vehicle service. PMS, underchassis, aircon, and transmission.</p>
-          <img src="/booking-panel.jpg" alt="Automotive Repair Service" className="h-80 w-full object-contain mb-2" />
+          <img src="/service-bay.jpg" alt="Automotive Repair Service" className="h-80 w-full object-contain mb-2" />
           <button onClick={() => (window.location.href = '/booking')} className="w-full text-white py-3 rounded-xl font-bold mt-auto" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>SCHEDULE AN APPOINTMENT</button>
         </div>
       </main>
