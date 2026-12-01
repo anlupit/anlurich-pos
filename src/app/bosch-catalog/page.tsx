@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { currentBranch } from '../../lib/branchData';
 
-type Tool = { id: string; partNumber: string; name: string; category: string; description: string; costPrice: number; sellingPrice: number; qty: number };
+type Tool = { id: string; oemNo?: string; partNumber: string; name: string; category: string; description: string; costPrice: number; sellingPrice: number; qty: number };
 
 const KEY = 'anlurich-bosch-products';
 const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -24,7 +24,7 @@ async function deleteTool(id: string) {
 export default function BoschCatalogPage() {
   const [allowed, setAllowed] = useState(false);
   const [rows, setRows] = useState<Tool[]>([]);
-  const [form, setForm] = useState({ partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0' });
+  const [form, setForm] = useState({ oemNo: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0' });
   const [editing, setEditing] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -44,6 +44,7 @@ export default function BoschCatalogPage() {
     if (!form.partNumber.trim() || !form.name.trim()) return alert('Part number and name are required');
     const item: Tool = {
       id: editing || Date.now().toString(),
+      oemNo: form.oemNo.trim(),
       partNumber: form.partNumber.trim(),
       name: form.name.trim(),
       category: form.category.trim(),
@@ -55,7 +56,7 @@ export default function BoschCatalogPage() {
     const next = editing ? rows.map((r) => r.id === editing ? item : r) : [...rows, item];
     setRows(next);
     await saveTool(item);
-    setForm({ partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0' });
+    setForm({ oemNo: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0' });
     setEditing(null);
   };
 
@@ -135,6 +136,7 @@ export default function BoschCatalogPage() {
       <h1 className="text-2xl font-bold" style={{ color: '#4169e1' }}>Bosch Catalog</h1>
       <p className="text-sm text-gray-600 mb-4">Shared by Anlurich and Baliwag Auto Parts. Not mixed with auto parts.</p>
       <div className="bg-white/80 rounded-xl shadow p-4 mb-4 grid grid-cols-1 md:grid-cols-4 gap-2">
+        <input className="border rounded px-3 py-2" placeholder="Bosch OEM No." value={form.oemNo} onChange={(e) => setForm({ ...form, oemNo: e.target.value })} />
         <input className="border rounded px-3 py-2" placeholder="Part Number *" value={form.partNumber} onChange={(e) => setForm({ ...form, partNumber: e.target.value })} />
         <input className="border rounded px-3 py-2" placeholder="Product Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <input className="border rounded px-3 py-2" placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
@@ -156,6 +158,7 @@ export default function BoschCatalogPage() {
         <table className="w-full text-sm">
           <thead className="text-white" style={{ background: '#7aa2f7' }}>
             <tr>
+              <th className="p-2 text-left">Bosch OEM No.</th>
               <th className="p-2 text-left">Part Number</th>
               <th className="p-2 text-left">Name</th>
               <th className="p-2 text-left">Category</th>
@@ -169,6 +172,7 @@ export default function BoschCatalogPage() {
           <tbody>
             {shown.map((r) => (
               <tr key={r.id} className="border-t">
+                <td className="p-2">{r.oemNo}</td>
                 <td className="p-2">{r.partNumber}</td>
                 <td className="p-2">{r.name}</td>
                 <td className="p-2">{r.category}</td>
@@ -177,7 +181,7 @@ export default function BoschCatalogPage() {
                 <td className="p-2 text-right">{money(r.sellingPrice)}</td>
                 <td className="p-2 text-right">{r.qty}</td>
                 <td className="p-2 text-right">
-                  <button onClick={() => { setEditing(r.id); setForm({ partNumber: r.partNumber, name: r.name, category: r.category, description: r.description, costPrice: String(r.costPrice), sellingPrice: String(r.sellingPrice), qty: String(r.qty) }); }} className="text-blue-700 mr-2">Edit</button>
+                  <button onClick={() => { setEditing(r.id); setForm({ oemNo: r.oemNo || '', partNumber: r.partNumber, name: r.name, category: r.category, description: r.description, costPrice: String(r.costPrice), sellingPrice: String(r.sellingPrice), qty: String(r.qty) }); }} className="text-blue-700 mr-2">Edit</button>
                   <button onClick={() => remove(r.id)} className="text-red-600">Delete</button>
                 </td>
               </tr>
