@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { currentBranch } from '../../lib/branchData';
 
-type Tool = { id: string; oemNo?: string; partNumber: string; name: string; category: string; description: string; costPrice: number; sellingPrice: number; qty: number; featured?: boolean; onSale?: boolean; salePrice?: number; photo?: string };
+type Tool = { id: string; oemNo?: string; barcode?: string; partNumber: string; name: string; category: string; description: string; costPrice: number; sellingPrice: number; qty: number; featured?: boolean; onSale?: boolean; salePrice?: number; photo?: string };
 
 const KEY = 'anlurich-bosch-products';
 const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -24,7 +24,7 @@ async function deleteTool(id: string) {
 export default function BoschCatalogPage() {
   const [allowed, setAllowed] = useState(false);
   const [rows, setRows] = useState<Tool[]>([]);
-  const [form, setForm] = useState({ oemNo: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0', featured: false, onSale: false, salePrice: '', photo: '' });
+  const [form, setForm] = useState({ oemNo: '', barcode: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0', featured: false, onSale: false, salePrice: '', photo: '' });
   const [editing, setEditing] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -45,6 +45,7 @@ export default function BoschCatalogPage() {
     const item: Tool = {
       id: editing || Date.now().toString(),
       oemNo: form.oemNo.trim(),
+      barcode: form.barcode.trim(),
       partNumber: form.partNumber.trim(),
       name: form.name.trim(),
       category: form.category.trim(),
@@ -60,7 +61,7 @@ export default function BoschCatalogPage() {
     const next = editing ? rows.map((r) => r.id === editing ? item : r) : [...rows, item];
     setRows(next);
     await saveTool(item);
-    setForm({ oemNo: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0', featured: false, onSale: false, salePrice: '', photo: '' });
+    setForm({ oemNo: '', barcode: '', partNumber: '', name: '', category: '', description: '', costPrice: '', sellingPrice: '', qty: '0', featured: false, onSale: false, salePrice: '', photo: '' });
     setEditing(null);
   };
 
@@ -74,8 +75,8 @@ export default function BoschCatalogPage() {
   const downloadTemplate = async () => {
     const XLSX = await import('xlsx');
     const sheet = XLSX.utils.aoa_to_sheet([
-      ['Bosch OEM No.', 'Part Number', 'Name', 'Category', 'Description', 'Cost', 'Selling', 'Qty', 'Featured', 'On Sale', 'Sale Price'],
-      ['06013875K0', 'GEX 125-1 AE', 'Random Orbital Sander', 'Blue', 'GEX 125-1 AE Orbital Sander 250w / 125 mm', 4515, 6800, 20, 'Yes', '', ''],
+      ['Bosch OEM No.', 'Barcode', 'Part Number', 'Name', 'Category', 'Description', 'Cost', 'Selling', 'Qty', 'Featured', 'On Sale', 'Sale Price'],
+      ['06013875K0', '4801234567890', 'GEX 125-1 AE', 'Random Orbital Sander', 'Blue', 'GEX 125-1 AE Orbital Sander 250w / 125 mm', 4515, 6800, 20, 'Yes', '', ''],
     ]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet, 'Bosch');
@@ -103,6 +104,7 @@ export default function BoschCatalogPage() {
     const items = incoming.map((r, i) => ({
       id: Date.now().toString() + i,
       oemNo: text(r, ['Bosch OEM No.', 'OEM No', 'OEM']),
+      barcode: text(r, ['Barcode']),
       partNumber: text(r, ['Part Number', 'Part No']),
       name: text(r, ['Name', 'Product Name']),
       category: text(r, ['Category']),
@@ -145,6 +147,7 @@ export default function BoschCatalogPage() {
       <p className="text-sm text-gray-600 mb-4">Shared by Anlurich and Baliwag Auto Parts. Not mixed with auto parts.</p>
       <div className="bg-white/80 rounded-xl shadow p-4 mb-4 grid grid-cols-1 md:grid-cols-4 gap-2">
         <input className="border rounded px-3 py-2" placeholder="Bosch OEM No." value={form.oemNo} onChange={(e) => setForm({ ...form, oemNo: e.target.value })} />
+        <input className="border rounded px-3 py-2" placeholder="Barcode" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} />
         <input className="border rounded px-3 py-2" placeholder="Part Number *" value={form.partNumber} onChange={(e) => setForm({ ...form, partNumber: e.target.value })} />
         <input className="border rounded px-3 py-2" placeholder="Product Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <input className="border rounded px-3 py-2" placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
@@ -166,7 +169,7 @@ export default function BoschCatalogPage() {
           }} />
           {form.photo && <img src={form.photo} alt="" className="mt-3 h-40 object-contain bg-white rounded border mx-auto" />}
         </div>
-        <button onClick={save} className="text-white rounded px-3 py-2" style={{ background: '#7aa2f7' }}>{editing ? 'Update' : 'Add Bosch Item'}</button>
+        <button onClick={save} className="text-white rounded px-3 py-2 font-bold" style={{ background: '#1d4ed8' }}>{editing ? 'Update' : 'Add Product'}</button>
       </div>
       <div className="flex gap-2 mb-4">
         <button onClick={downloadTemplate} className="text-white px-5 py-2 rounded font-bold shadow" style={{ background: '#1d4ed8' }}>📥 Download Template</button>
@@ -206,7 +209,7 @@ export default function BoschCatalogPage() {
                 <td className="p-2 text-right">{money(r.sellingPrice)}</td>
                 <td className="p-2 text-right">{r.qty}</td>
                 <td className="p-2 text-right">
-                  <button onClick={() => { setEditing(r.id); setForm({ oemNo: r.oemNo || '', partNumber: r.partNumber, name: r.name, category: r.category, description: r.description, costPrice: String(r.costPrice), sellingPrice: String(r.sellingPrice), qty: String(r.qty), featured: !!r.featured, onSale: !!r.onSale, salePrice: r.salePrice ? String(r.salePrice) : '', photo: r.photo || '' }); }} className="text-blue-700 mr-2">Edit</button>
+                  <button onClick={() => { setEditing(r.id); setForm({ oemNo: r.oemNo || '', barcode: r.barcode || '', partNumber: r.partNumber, name: r.name, category: r.category, description: r.description, costPrice: String(r.costPrice), sellingPrice: String(r.sellingPrice), qty: String(r.qty), featured: !!r.featured, onSale: !!r.onSale, salePrice: r.salePrice ? String(r.salePrice) : '', photo: r.photo || '' }); }} className="text-blue-700 mr-2">Edit</button>
                   <button onClick={() => remove(r.id)} className="text-red-600">Delete</button>
                 </td>
               </tr>

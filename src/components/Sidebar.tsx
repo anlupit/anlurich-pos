@@ -148,7 +148,7 @@ export default function Sidebar() {
     } else setEmployees([]);
   }, [pathname]);
 
-  if (pathname === '/' || pathname.startsWith('/customer') || pathname.includes('booking') || pathname.startsWith('/mobile') || pathname.startsWith('/iphone') || pathname.startsWith('/shop') || pathname.startsWith('/bosch-catalog') || pathname.startsWith('/bosch-shop')) return null;
+  if (pathname === '/' || pathname.startsWith('/customer') || pathname.includes('booking') || pathname.startsWith('/mobile') || pathname.startsWith('/iphone') || pathname.startsWith('/shop') || pathname.startsWith('/bosch-shop')) return null;
 
   const logout = () => {
     localStorage.removeItem('anlurich-branch');
