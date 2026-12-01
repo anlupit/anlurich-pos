@@ -31,7 +31,7 @@ export default function BoschCatalogPage() {
 
   useEffect(() => {
     const branch = (currentBranch() || '').toLowerCase();
-    if (!['anlurich', 'sezan', 'admin'].includes(branch)) {
+    if (!['anlurich', 'sezan', 'baliwag', 'admin'].includes(branch)) {
       alert('Bosch Catalog is only for Anlurich and Baliwag Auto Parts.');
       window.location.href = '/';
       return;

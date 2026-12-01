@@ -148,7 +148,7 @@ export default function Sidebar() {
     } else setEmployees([]);
   }, [pathname]);
 
-  if (pathname === '/' || pathname.startsWith('/customer') || pathname.includes('booking') || pathname.startsWith('/mobile') || pathname.startsWith('/iphone') || pathname.startsWith('/shop')) return null;
+  if (pathname === '/' || pathname.startsWith('/customer') || pathname.includes('booking') || pathname.startsWith('/mobile') || pathname.startsWith('/iphone') || pathname.startsWith('/shop') || pathname.startsWith('/bosch-catalog')) return null;
 
   const logout = () => {
     localStorage.removeItem('anlurich-branch');
@@ -164,7 +164,7 @@ export default function Sidebar() {
   };
 
   const group = groupOf(pathname);
-  const boschOk = ['anlurich', 'sezan', 'admin'].includes(branchId);
+  const boschOk = ['anlurich', 'sezan', 'baliwag', 'admin'].includes(branchId);
   const menu = (group && branchId !== 'admin' ? GROUPS[group].items : branchId === 'admin' ? ADMIN_MAIN : MAIN)
     .filter((item) => item.href !== pathname)
     .filter((item) => boschOk || !item.href.startsWith('/bosch'));
