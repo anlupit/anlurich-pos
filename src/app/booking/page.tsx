@@ -85,10 +85,9 @@ export default function BookingPage() {
           <h1 className="text-2xl font-black text-white">SERVICE REPAIR BOOKING</h1>
           <div className="h-1 w-16 bg-yellow-400 mx-auto mt-2" />
         </header>
-        <div className="max-w-xl mx-auto p-4">
-        <div className="p-5 bg-white rounded-2xl shadow border border-gray-200 flex flex-col gap-3 relative overflow-hidden">
-          <img src="/mechanic.jpg" alt="" className="pointer-events-none absolute right-0 bottom-0 h-80 opacity-25 object-contain" />
-          <div className="relative z-10 flex flex-col gap-3">
+        <div className="max-w-3xl mx-auto p-4">
+          <img src="/mechanic.jpg" alt="Anlurich Mechanic" className="w-full max-h-[70vh] object-contain mx-auto mb-4" />
+          <div className="flex flex-col gap-3">
           <label className="text-sm font-medium">Customer Name<input className="border rounded px-3 py-2 w-full mt-1" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} /></label>
           <label className="text-sm font-medium">Contact Number<input className="border rounded px-3 py-2 w-full mt-1" value={form.phone} onChange={(e) => set('phone', e.target.value)} /></label>
           <label className="text-sm font-medium">Plate No.<input className="border rounded px-3 py-2 w-full mt-1" value={form.plateNo} onChange={(e) => set('plateNo', e.target.value)} /></label>
@@ -125,7 +124,6 @@ export default function BookingPage() {
             <button onClick={save} disabled={saving} className="text-white py-3 rounded-xl font-bold disabled:opacity-50" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>{saving ? 'Saving...' : 'Book Service'}</button>
           </div>
           </div>
-        </div>
         </div>
       </div>
     </div>
