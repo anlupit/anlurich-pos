@@ -104,6 +104,7 @@ export default function POSPage() {
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [referenceNo, setReferenceNo] = useState('');
   const [tin, setTin] = useState('');
+  const [address, setAddress] = useState('');
   const [paid, setPaid] = useState(true);
   const [priceMatches, setPriceMatches] = useState<any[]>([]);
   const [priceCheck, setPriceCheck] = useState({ barcode: '', partNumber: '', description: '', brand: '', costPrice: 0, sellingPrice: 0 });
@@ -534,6 +535,7 @@ export default function POSPage() {
         cashTender: parseFloat(cashTender) || 0,
         change: Math.max(0, (parseFloat(cashTender) || 0) - grandTotal),
         tin,
+        address,
         paid: paymentMethod === 'Credit' ? paid : true,
       };
       // Save the sale first, then clear the form so the cashier is not waiting
@@ -748,15 +750,7 @@ export default function POSPage() {
             </select>
           </label>
         )}
-        {!noInvoice && !bosch && (
-          <label className="flex items-center gap-2 text-sm font-bold">
-            Type
-            <select className="border rounded px-2 py-1 text-center" value={invoiceType} onChange={(e) => setInvoiceType(e.target.value)}>
-              <option>Sales Invoice</option>
-              <option>DR Invoice</option>
-            </select>
-          </label>
-        )}
+
       </div>
       <div className="text-xs text-gray-500 mb-1 print:hidden">AUTO PARTS INVENTORY SYSTEM (APIS)</div>
 
@@ -789,11 +783,10 @@ export default function POSPage() {
               </div>
             )}
           </div>
+          <input className="w-full border rounded px-3 py-2 mt-2" placeholder="Address" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <input className="w-full border rounded px-3 py-2 mt-2" placeholder="TIN Number" value={tin} onChange={(e) => setTin(e.target.value)} />
           {paymentMethod === 'Credit' && (
-            <>
-              <input className="w-full border rounded px-3 py-2 mt-2" placeholder="TIN No." value={tin} onChange={(e) => setTin(e.target.value)} />
-              <label className="flex items-center gap-2 mt-2 text-sm font-medium"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> PAID</label>
-            </>
+            <label className="flex items-center gap-2 mt-2 text-sm font-medium"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> PAID</label>
           )}
         </div>
         )}
@@ -808,6 +801,15 @@ export default function POSPage() {
         <div className="md:col-span-2">
           <label className="block text-[18px] font-medium mb-1">Invoice No.</label>
           <input className="w-full border rounded px-3 py-2 text-[18px]" placeholder="Type invoice no." value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} readOnly={noInvoice} />
+          {!noInvoice && !bosch && (
+            <div className="mt-2">
+              <label className="block text-sm font-medium mb-1">Invoice Type</label>
+              <select className="w-full border rounded px-2 py-1" value={invoiceType} onChange={(e) => setInvoiceType(e.target.value)}>
+                <option>Sales Invoice</option>
+                <option>DR Invoice</option>
+              </select>
+            </div>
+          )}
         </div>
         <div className="md:col-span-2 text-center">
           <label className="block text-[18px] font-medium mb-1">Date & Time</label>
@@ -848,16 +850,7 @@ export default function POSPage() {
             {lines.map((line) => (
               <tr key={line.id} className="border-t">
                 <td className="p-1 relative">
-                  <input className="border rounded px-1 py-1 w-full text-center" value={line.barcode} onChange={(e) => { lookupBarcode(line.id, e.target.value); suggestForLine(line.id, e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); lookupBarcode(line.id, (e.target as HTMLInputElement).value, true); setLineSuggest(null); } }} />
-                  {lineSuggest?.id === line.id && (
-                    <div className="absolute z-30 left-0 right-0 top-full bg-white border rounded shadow max-h-40 overflow-auto">
-                      {lineSuggest.matches.map((p) => (
-                        <button type="button" key={p.id} className="block w-full text-center px-2 py-1 text-xs hover:bg-blue-50" onMouseDown={() => pickSuggestion(line.id, p)}>
-                          {p.partNumber}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  <input className="border rounded px-1 py-1 w-full text-center" value={line.barcode} onChange={(e) => lookupBarcode(line.id, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); lookupBarcode(line.id, (e.target as HTMLInputElement).value, true); } }} />
                 </td>
                 <td className="p-1 relative">
                   <input className="border rounded px-1 py-1 w-full text-center" value={line.partNumber} onChange={(e) => { lookupProduct(line.id, e.target.value); suggestForLine(line.id, e.target.value); }} />
@@ -1272,6 +1265,7 @@ export default function POSPage() {
         );
         const branchName = savedSale.salesOutlet === 'timitsu' ? 'TIMMITSU AUTO PARTS' : savedSale.salesOutlet === 'sezan' ? 'SEZAN BALIWAG AUTO PARTS' : (currentBranch() || '').toUpperCase() + ' AUTO PARTS';
         const ewtAmt = savedSale.ewt || 0;
+        const showLaborCol = ['anlurich', 'avenders'].includes(branch) && savedSale.items?.some((it: any) => Number(it.labor || 0) > 0);
         return (
           <div className="hidden print:block font-bold" style={{ fontSize: font, lineHeight: 1.25, maxHeight: '60%', overflow: 'hidden' }}>
             <div className="text-center mb-1">
@@ -1279,20 +1273,23 @@ export default function POSPage() {
               <div style={{ fontSize: '16px' }}>BILLING STATEMENT</div>
             </div>
             <div className="mb-2">
-              <div>BILL TO: {savedSale.customerName || '—'}</div>
               <div>DATE: {savedSale.dateTime || formatDate(savedSale.date)}</div>
-              <div>INVOICE NO: {savedSale.invoiceNo}</div>
+              <div>Bill To: {savedSale.customerName || '—'}</div>
+              {savedSale.address && <div>Address: {savedSale.address}</div>}
               {savedSale.tin && <div>TIN: {savedSale.tin}</div>}
+              <div>Invoice No: {savedSale.invoiceNo}</div>
             </div>
-            <table className="w-full border-collapse">
+            <table className="w-full border-collapse" style={{ fontSize: '10px' }}>
               <thead>
                 <tr style={{ background: '#007FFF', color: 'white' }}>
-                  <th className="text-center p-1">Item No.</th>
-                  <th className="text-center p-1">Part Number</th>
-                  <th className="text-center p-1">Description</th>
-                  <th className="text-center p-1">Qty</th>
-                  <th className="text-center p-1">Price</th>
-                  <th className="text-center p-1">Total</th>
+                  <th className="text-center p-1" style={{ width: '7%' }}>Item No.</th>
+                  <th className="text-center p-1" style={{ width: '14%' }}>Part Number</th>
+                  <th className="text-center p-1" style={{ width: showLaborCol ? '28%' : '35%' }}>Description</th>
+                  <th className="text-center p-1" style={{ width: '7%' }}>QTY</th>
+                  <th className="text-center p-1" style={{ width: '7%' }}>Unit</th>
+                  {showLaborCol && <th className="text-center p-1" style={{ width: '10%' }}>Labor</th>}
+                  <th className="text-center p-1" style={{ width: '12%' }}>Price</th>
+                  <th className="text-center p-1" style={{ width: '12%' }}>Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -1300,8 +1297,10 @@ export default function POSPage() {
                   <tr key={item.itemNo || idx}>
                     <td className="py-0.5 text-center">{idx + 1}</td>
                     <td className="py-0.5">{item.partNumber}</td>
-                    <td className="py-0.5">{item.description}</td>
+                    <td className="py-0.5" style={{ wordBreak: 'break-word', maxWidth: '140px' }}>{item.description}</td>
                     <td className="py-0.5 text-center">{item.qty}</td>
+                    <td className="py-0.5 text-center">{item.unit || 'pcs'}</td>
+                    {showLaborCol && <td className="py-0.5 text-center">{money(item.labor || 0)}</td>}
                     <td className="py-0.5 text-center">{money(item.price)}</td>
                     <td className="py-0.5 text-center">{money(item.total)}</td>
                   </tr>
@@ -1309,11 +1308,15 @@ export default function POSPage() {
               </tbody>
             </table>
             <div className="text-right mt-2">
-              <div>Total Amount {money(savedSale.total)}</div>
               <div>Net of VAT {money(net)}</div>
-              <div>12% VAT {money(savedSale.total - net)}</div>
-              {ewtAmt > 0 && <div className="text-red-700">EWT {savedSale.ewtPercent || 1}% -{money(ewtAmt)}</div>}
-              <div className="border-t mt-1 pt-1" style={{ fontSize: '13px' }}>Grand Total {money(savedSale.total - ewtAmt)}</div>
+              <div>Add 12% VAT {money(savedSale.total - net)}</div>
+              <div className="border-t mt-1 pt-1" style={{ fontSize: '13px' }}>Grand Total {money(savedSale.total)}</div>
+              {ewtAmt > 0 && (
+                <>
+                  <div className="text-red-700">EWT {savedSale.ewtPercent || 1}% -{money(ewtAmt)}</div>
+                  <div className="border-t mt-1 pt-1 font-bold" style={{ fontSize: '13px' }}>Amount Due {money(savedSale.total - ewtAmt)}</div>
+                </>
+              )}
             </div>
             <div className="text-center mt-2">Thank you for your business.</div>
             {savedSale.paymentMethod === 'Credit' && <div className="text-center mt-1">TERMS: STRICTLY 30 DAYS ONLY</div>}

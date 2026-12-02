@@ -107,7 +107,7 @@ export default function SearchInvoicePage() {
   const doReprint = () => {
     const style = document.createElement('style');
     style.id = 'a5-reprint';
-    style.innerHTML = `@media print { @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; } body * { visibility: hidden; } .reprint-area, .reprint-area * { visibility: visible; } .reprint-area { position: absolute; left: 0; top: 0; width: 100%; } }`;
+    style.innerHTML = `@media print { @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; } body * { visibility: hidden; } .a5-print, .a5-print * { visibility: visible; } .a5-print { position: absolute; left: 0; top: 0; width: 100%; } .no-print { display: none !important; } }`;
     document.head.appendChild(style);
     setTimeout(() => {
       window.print();
@@ -326,7 +326,72 @@ export default function SearchInvoicePage() {
             </table>
             <div className="text-center font-bold mb-1">Total: ₱{Number(editing.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
             <div className="text-center font-bold text-green-700 mb-3">Points earned: {pointsFor(editing)} (₱200 = 1 point)</div>
-            <div className="flex gap-3">
+            <div className="a5-print hidden print:block font-bold" style={{ fontSize: '11px', lineHeight: 1.25 }}>
+              {(() => {
+                const branchName = (editing.salesOutlet === 'timitsu' ? 'TIMMITSU AUTO PARTS' : editing.salesOutlet === 'sezan' ? 'SEZAN BALIWAG AUTO PARTS' : (editing.branch || currentBranch() || '').toUpperCase() + ' AUTO PARTS');
+                const net = Math.round((Number(editing.total || 0) / 1.12) * 100) / 100;
+                const ewtAmt = Number(editing.ewt || 0);
+                const showLaborCol = ['anlurich', 'avenders'].includes(branch) && editing.items?.some((it: any) => Number(it.labor || 0) > 0);
+                const money = (n: number) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                return (
+                  <>
+                    <div className="text-center mb-1">
+                      <div style={{ fontSize: '14px' }}>{branchName}</div>
+                      <div style={{ fontSize: '16px' }}>BILLING STATEMENT</div>
+                    </div>
+                    <div className="mb-2">
+                      <div>DATE: {editing.dateTime || editing.date}</div>
+                      <div>Bill To: {editing.customerName || '—'}</div>
+                      {editing.address && <div>Address: {editing.address}</div>}
+                      {editing.tin && <div>TIN: {editing.tin}</div>}
+                      <div>Invoice No: {editing.invoiceNo}</div>
+                    </div>
+                    <table className="w-full border-collapse" style={{ fontSize: '10px' }}>
+                      <thead>
+                        <tr style={{ background: '#007FFF', color: 'white' }}>
+                          <th className="text-center p-1" style={{ width: '7%' }}>Item No.</th>
+                          <th className="text-center p-1" style={{ width: '14%' }}>Part Number</th>
+                          <th className="text-center p-1" style={{ width: showLaborCol ? '28%' : '35%' }}>Description</th>
+                          <th className="text-center p-1" style={{ width: '7%' }}>QTY</th>
+                          <th className="text-center p-1" style={{ width: '7%' }}>Unit</th>
+                          {showLaborCol && <th className="text-center p-1" style={{ width: '10%' }}>Labor</th>}
+                          <th className="text-center p-1" style={{ width: '12%' }}>Price</th>
+                          <th className="text-center p-1" style={{ width: '12%' }}>Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(editing.items || []).map((item: any, idx: number) => (
+                          <tr key={idx}>
+                            <td className="py-0.5 text-center">{idx + 1}</td>
+                            <td className="py-0.5">{item.partNumber}</td>
+                            <td className="py-0.5" style={{ wordBreak: 'break-word', maxWidth: '140px' }}>{item.description}</td>
+                            <td className="py-0.5 text-center">{item.qty}</td>
+                            <td className="py-0.5 text-center">{item.unit || 'pcs'}</td>
+                            {showLaborCol && <td className="py-0.5 text-center">{money(item.labor || 0)}</td>}
+                            <td className="py-0.5 text-center">{money(item.price)}</td>
+                            <td className="py-0.5 text-center">{money(item.total)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div className="text-right mt-2">
+                      <div>Net of VAT {money(net)}</div>
+                      <div>Add 12% VAT {money(Number(editing.total || 0) - net)}</div>
+                      <div className="border-t mt-1 pt-1" style={{ fontSize: '13px' }}>Grand Total {money(editing.total)}</div>
+                      {ewtAmt > 0 && (
+                        <>
+                          <div className="text-red-700">EWT {editing.ewtPercent || 1}% -{money(ewtAmt)}</div>
+                          <div className="border-t mt-1 pt-1 font-bold" style={{ fontSize: '13px' }}>Amount Due {money(Number(editing.total || 0) - ewtAmt)}</div>
+                        </>
+                      )}
+                    </div>
+                    <div className="text-center mt-2">Thank you for your business.</div>
+                    {editing.paymentMethod === 'Credit' && <div className="text-center mt-1">TERMS: STRICTLY 30 DAYS ONLY</div>}
+                  </>
+                );
+              })()}
+            </div>
+            <div className="flex gap-3 no-print">
               <button onClick={() => setEditing(null)} className="flex-1 bg-gray-500 text-white py-2 rounded-lg">Close</button>
               <button onClick={doReprint} className="flex-1 bg-blue-600 text-white py-2 rounded-lg">Print A5</button>
               <button onClick={deleteInvoice} className="flex-1 bg-red-600 text-white py-2 rounded-lg">Delete Invoice</button>
