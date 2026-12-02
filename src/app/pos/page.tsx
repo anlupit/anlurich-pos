@@ -725,12 +725,14 @@ export default function POSPage() {
     const branch = (currentBranch() || '').toLowerCase();
     const modern = true;
     style.innerHTML = `@media print { 
-  @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; } 
-  body * { visibility: hidden; } 
-  .a5-print, .a5-print * { visibility: visible; } 
-  .a5-print { position: absolute; left: 0; top: 0; width: 100%; }
-  .print\\:hidden { display: none !important; }
+  @page { size: A5 portrait; margin: 30mm 5mm 5mm 5mm; }
+  html, body { margin: 0; padding: 0; height: auto; }
+  body * { visibility: hidden; }
+  .a5-print, .a5-print * { visibility: visible; }
+  .a5-print { position: absolute; left: 0; top: 0; width: 138mm; height: auto; page-break-after: avoid; page-break-inside: avoid; }
+  .no-print, .print\:hidden { display: none !important; }
 }`;
+document.title = '';
     document.head.appendChild(style);
     setTimeout(() => {
       window.print();
