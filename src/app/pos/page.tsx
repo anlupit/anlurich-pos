@@ -110,6 +110,7 @@ export default function POSPage() {
   const [pointsInfo, setPointsInfo] = useState<{ earned: number; redeemed: number; balance: number } | null>(null);
   const [redeemPts, setRedeemPts] = useState(0);
   const [salesOutlet, setSalesOutlet] = useState('sezan');
+  const [invoiceType, setInvoiceType] = useState('Sales Invoice');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
@@ -528,6 +529,7 @@ export default function POSPage() {
         noInvoice,
         total: grandTotal,
         paymentMethod,
+        invoiceType,
         referenceNo: referenceNo.trim(),
         cashTender: parseFloat(cashTender) || 0,
         change: Math.max(0, (parseFloat(cashTender) || 0) - grandTotal),
@@ -743,6 +745,15 @@ export default function POSPage() {
             <select className="border rounded px-2 py-1 text-center" value={salesOutlet} onChange={(e) => setSalesOutlet(e.target.value)}>
               <option value="sezan">Sezan Baliwag Auto Parts</option>
               <option value="timitsu">Timitsu Auto Parts</option>
+            </select>
+          </label>
+        )}
+        {!noInvoice && !bosch && (
+          <label className="flex items-center gap-2 text-sm font-bold">
+            Type
+            <select className="border rounded px-2 py-1 text-center" value={invoiceType} onChange={(e) => setInvoiceType(e.target.value)}>
+              <option>Sales Invoice</option>
+              <option>DR Invoice</option>
             </select>
           </label>
         )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { currentBranch, setStockQty } from '../lib/branchData';
+import { currentBranch, adjustStockByItem } from '../lib/branchData';
 import { loadProductsCloud } from '../lib/products';
 
 const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -71,10 +71,8 @@ export default function OnlineSale({ source }: { source: 'lazada' | 'shopee' }) 
     const branch = currentBranch() || 'unknown';
     const row = { id: `${branch}-${source}-${orderNo.trim()}`, branch, source, customerName: customerName.trim(), orderNo: orderNo.trim(), lines: valid, total, commission, createdAt: new Date().toISOString() };
     await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: `${source}_sales`, row }) });
-    const products = await loadProductsCloud().catch(() => []);
     for (const l of valid) {
-      const found = products.find((p: any) => String(p.partNumber || '').toLowerCase() === l.partNumber.toLowerCase());
-      if (found) setStockQty(found.id, Math.max(0, Number(found.qty || 0) - Number(l.qty || 0)), '', branch);
+      await adjustStockByItem({ partNumber: l.partNumber, barcode: l.barcode, qty: Number(l.qty) }, -Number(l.qty || 0), branch, `${source} sale`);
     }
     setCustomerName('');
     setOrderNo('');

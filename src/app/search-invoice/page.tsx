@@ -104,6 +104,17 @@ export default function SearchInvoicePage() {
       .catch(() => alert('Delete failed. Please try again.'));
   };
 
+  const doReprint = () => {
+    const style = document.createElement('style');
+    style.id = 'a5-reprint';
+    style.innerHTML = `@media print { @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; } body * { visibility: hidden; } .reprint-area, .reprint-area * { visibility: visible; } .reprint-area { position: absolute; left: 0; top: 0; width: 100%; } }`;
+    document.head.appendChild(style);
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => style.remove(), 500);
+    }, 100);
+  };
+
   const saveEdit = async () => {
     if (!editing) return;
     const target = editing;
@@ -233,7 +244,7 @@ export default function SearchInvoicePage() {
         const showLabor = branch === 'anlurich' || branch === 'avenders';
         return (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-xl p-5 w-full max-w-5xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-xl p-5 w-full max-w-5xl max-h-[90vh] overflow-y-auto reprint-area">
             <h3 className="font-bold text-lg mb-3">Invoice {editing.invoiceNo}</h3>
             <div className="grid grid-cols-2 gap-2 mb-3">
               <input className="border rounded px-3 py-2" placeholder="Customer Name" value={editing.customerName || ''} onChange={(e) => setEditing({ ...editing, customerName: e.target.value })} />
@@ -317,7 +328,7 @@ export default function SearchInvoicePage() {
             <div className="text-center font-bold text-green-700 mb-3">Points earned: {pointsFor(editing)} (₱200 = 1 point)</div>
             <div className="flex gap-3">
               <button onClick={() => setEditing(null)} className="flex-1 bg-gray-500 text-white py-2 rounded-lg">Close</button>
-              <button onClick={() => window.print()} className="flex-1 bg-blue-600 text-white py-2 rounded-lg">Print</button>
+              <button onClick={doReprint} className="flex-1 bg-blue-600 text-white py-2 rounded-lg">Print A5</button>
               <button onClick={deleteInvoice} className="flex-1 bg-red-600 text-white py-2 rounded-lg">Delete Invoice</button>
               <button onClick={saveEdit} className="flex-1 bg-green-600 text-white py-2 rounded-lg">Save Changes</button>
             </div>
