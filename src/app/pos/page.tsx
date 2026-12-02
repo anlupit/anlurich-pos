@@ -492,7 +492,7 @@ export default function POSPage() {
 
   const handleSave = async () => {
     if (savingRef.current) return;
-    if (!invoiceNo.trim()) return alert('Enter Sales Invoice No.');
+    if (!invoiceNo.trim()) return alert('Enter Invoice No.');
     // Prevent duplicate invoice numbers
     const existing = loadSales().find((s) => String(s.invoiceNo || '').trim().toLowerCase() === invoiceNo.trim().toLowerCase());
     if (existing) return alert(`Invoice No. ${invoiceNo} already exists. Use a different number.`);
@@ -806,7 +806,7 @@ export default function POSPage() {
         </div>
         )}
         <div className="md:col-span-2">
-          <label className="block text-[18px] font-medium mb-1">Sales Invoice No.</label>
+          <label className="block text-[18px] font-medium mb-1">Invoice No.</label>
           <input className="w-full border rounded px-3 py-2 text-[18px]" placeholder="Type invoice no." value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} readOnly={noInvoice} />
         </div>
         <div className="md:col-span-2 text-center">
@@ -1270,48 +1270,50 @@ export default function POSPage() {
             <div className="text-center mt-2 font-bold">GRAND TOTAL: ₱{money(savedSale.total)}</div>
           </div>
         );
+        const branchName = savedSale.salesOutlet === 'timitsu' ? 'TIMMITSU AUTO PARTS' : savedSale.salesOutlet === 'sezan' ? 'SEZAN BALIWAG AUTO PARTS' : (currentBranch() || '').toUpperCase() + ' AUTO PARTS';
+        const ewtAmt = savedSale.ewt || 0;
         return (
           <div className="hidden print:block font-bold" style={{ fontSize: font, lineHeight: 1.25, maxHeight: '60%', overflow: 'hidden' }}>
-            <div className="flex justify-end items-end mb-2">
+            <div className="text-center mb-1">
+              <div style={{ fontSize: '14px' }}>{branchName}</div>
               <div style={{ fontSize: '16px' }}>BILLING STATEMENT</div>
             </div>
             <div className="mb-2">
               <div>BILL TO: {savedSale.customerName || '—'}</div>
               <div>DATE: {savedSale.dateTime || formatDate(savedSale.date)}</div>
               <div>INVOICE NO: {savedSale.invoiceNo}</div>
+              {savedSale.tin && <div>TIN: {savedSale.tin}</div>}
             </div>
             <table className="w-full border-collapse">
               <thead>
                 <tr style={{ background: '#007FFF', color: 'white' }}>
-                  <th className="text-center p-1">Part No</th>
+                  <th className="text-center p-1">Item No.</th>
+                  <th className="text-center p-1">Part Number</th>
                   <th className="text-center p-1">Description</th>
-                  <th className="text-center p-1">Brand</th>
                   <th className="text-center p-1">Qty</th>
-                  {showLabor && <th className="text-center p-1">Labor</th>}
                   <th className="text-center p-1">Price</th>
                   <th className="text-center p-1">Total</th>
                 </tr>
               </thead>
               <tbody>
-                {savedSale.items.map((item: any) => (
-                  <tr key={item.itemNo}>
+                {savedSale.items.map((item: any, idx: number) => (
+                  <tr key={item.itemNo || idx}>
+                    <td className="py-0.5 text-center">{idx + 1}</td>
                     <td className="py-0.5">{item.partNumber}</td>
                     <td className="py-0.5">{item.description}</td>
-                    <td className="py-0.5">{item.brand || ''}</td>
                     <td className="py-0.5 text-center">{item.qty}</td>
-                    {showLabor && <td className="py-0.5 text-center">{money(item.labor || 0)}</td>}
                     <td className="py-0.5 text-center">{money(item.price)}</td>
                     <td className="py-0.5 text-center">{money(item.total)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div className="text-center mt-2">
-              <div>Subtotal {money(savedSale.subtotal)}</div>
-              {savedSale.discount > 0 && <div>Discount {money(savedSale.discount)}</div>}
+            <div className="text-right mt-2">
+              <div>Total Amount {money(savedSale.total)}</div>
               <div>Net of VAT {money(net)}</div>
               <div>12% VAT {money(savedSale.total - net)}</div>
-              <div className="border-t mt-1 pt-1" style={{ fontSize: '13px' }}>Grand Total {money(savedSale.total)}</div>
+              {ewtAmt > 0 && <div className="text-red-700">EWT {savedSale.ewtPercent || 1}% -{money(ewtAmt)}</div>}
+              <div className="border-t mt-1 pt-1" style={{ fontSize: '13px' }}>Grand Total {money(savedSale.total - ewtAmt)}</div>
             </div>
             <div className="text-center mt-2">Thank you for your business.</div>
             {savedSale.paymentMethod === 'Credit' && <div className="text-center mt-1">TERMS: STRICTLY 30 DAYS ONLY</div>}
