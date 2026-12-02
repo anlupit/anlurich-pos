@@ -108,14 +108,14 @@ export default function SearchInvoicePage() {
     const style = document.createElement('style');
     style.id = 'a5-reprint';
     style.innerHTML = `@media print { 
-  @page { size: A5 portrait; margin: 30mm 5mm 5mm 5mm; }
-  html, body { margin: 0; padding: 0; height: auto; }
-  body * { visibility: hidden; }
-  .a5-print, .a5-print * { visibility: visible; }
-  .a5-print { position: absolute; left: 0; top: 0; width: 138mm; height: auto; page-break-after: avoid; page-break-inside: avoid; }
-  .no-print, .print\:hidden { display: none !important; }
+  @page { size: A5 portrait; margin: 5mm 2mm 5mm 2mm; }
+  html, body { margin: 0 !important; padding: 0 !important; height: auto !important; overflow: hidden !important; }
+  body * { visibility: hidden !important; }
+  .a5-print, .a5-print * { visibility: visible !important; }
+  .a5-print { position: absolute !important; left: 0 !important; top: 0 !important; width: 144mm !important; max-height: 195mm !important; overflow: hidden !important; page-break-after: avoid !important; page-break-inside: avoid !important; }
+  .no-print, .print\\:hidden { display: none !important; }
 }`;
-document.title = '';
+document.title = ' ';
     document.head.appendChild(style);
     setTimeout(() => {
       window.print();
@@ -354,17 +354,27 @@ document.title = '';
                       {editing.tin && <div>TIN: {editing.tin}</div>}
                       <div>Invoice No: {editing.invoiceNo}</div>
                     </div>
-                    <table style={{ fontSize: '7px', width: '130mm', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
+                    <table style={{ fontSize: '8px', width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
+                      <colgroup>
+                        <col style={{ width: '4%' }} />
+                        <col style={{ width: '14%' }} />
+                        <col style={{ width: '28%' }} />
+                        <col style={{ width: '6%' }} />
+                        <col style={{ width: '6%' }} />
+                        {showLaborCol && <col style={{ width: '8%' }} />}
+                        <col style={{ width: '12%' }} />
+                        <col style={{ width: '12%' }} />
+                      </colgroup>
                       <thead>
                         <tr style={{ background: '#007FFF', color: 'white' }}>
-                          <th style={{ width: '12px', textAlign: 'center', padding: '0 1px' }}>#</th>
-                          <th style={{ width: '55px', textAlign: 'left', padding: '0 1px' }}>Part No.</th>
-                          <th style={{ width: '80px', textAlign: 'left', padding: '0 1px' }}>Description</th>
-                          <th style={{ width: '18px', textAlign: 'center', padding: '1px' }}>QTY</th>
-                          <th style={{ width: '18px', textAlign: 'center', padding: '1px' }}>Unit</th>
-                          {showLaborCol && <th style={{ width: '30px', textAlign: 'center', padding: '1px' }}>Labor</th>}
-                          <th style={{ width: '40px', textAlign: 'center', padding: '1px' }}>Price</th>
-                          <th style={{ width: '40px', textAlign: 'center', padding: '1px' }}>Total</th>
+                          <th style={{ textAlign: 'center', padding: '1px 2px' }}>#</th>
+                          <th style={{ textAlign: 'left', padding: '1px 2px' }}>Part No.</th>
+                          <th style={{ textAlign: 'left', padding: '1px 2px' }}>Description</th>
+                          <th style={{ textAlign: 'center', padding: '1px 2px' }}>QTY</th>
+                          <th style={{ textAlign: 'center', padding: '1px 2px' }}>Unit</th>
+                          {showLaborCol && <th style={{ textAlign: 'center', padding: '1px 2px' }}>Labor</th>}
+                          <th style={{ textAlign: 'right', padding: '1px 2px' }}>Price</th>
+                          <th style={{ textAlign: 'right', padding: '1px 2px' }}>Total</th>
                         </tr>
                       </thead>
                       <tbody>
