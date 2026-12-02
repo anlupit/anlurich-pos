@@ -107,7 +107,15 @@ export default function SearchInvoicePage() {
   const doReprint = () => {
     const style = document.createElement('style');
     style.id = 'a5-reprint';
-    style.innerHTML = `@media print { @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; } body * { visibility: hidden; } .a5-print, .a5-print * { visibility: visible; } .a5-print { position: absolute; left: 0; top: 0; width: 100%; } .no-print { display: none !important; } }`;
+    style.innerHTML = `@media print { 
+  @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; }
+  @page { margin-top: 0; margin-bottom: 0; }
+  body * { visibility: hidden; } 
+  .a5-print, .a5-print * { visibility: visible; } 
+  .a5-print { position: absolute; left: 0; top: 0; width: 100%; }
+  .no-print { display: none !important; }
+  header, footer, .header, .footer { display: none !important; }
+}`;
     document.head.appendChild(style);
     setTimeout(() => {
       window.print();
@@ -346,25 +354,25 @@ export default function SearchInvoicePage() {
                       {editing.tin && <div>TIN: {editing.tin}</div>}
                       <div>Invoice No: {editing.invoiceNo}</div>
                     </div>
-                    <table className="w-full border-collapse" style={{ fontSize: '10px' }}>
+                    <table className="w-full border-collapse" style={{ fontSize: '9px' }}>
                       <thead>
                         <tr style={{ background: '#007FFF', color: 'white' }}>
-                          <th className="text-center p-1" style={{ width: '7%' }}>Item No.</th>
-                          <th className="text-center p-1" style={{ width: '14%' }}>Part Number</th>
-                          <th className="text-center p-1" style={{ width: showLaborCol ? '28%' : '35%' }}>Description</th>
-                          <th className="text-center p-1" style={{ width: '7%' }}>QTY</th>
-                          <th className="text-center p-1" style={{ width: '7%' }}>Unit</th>
-                          {showLaborCol && <th className="text-center p-1" style={{ width: '10%' }}>Labor</th>}
-                          <th className="text-center p-1" style={{ width: '12%' }}>Price</th>
-                          <th className="text-center p-1" style={{ width: '12%' }}>Total</th>
+                          <th className="text-center p-1" style={{ width: '5%' }}>Item</th>
+                          <th className="text-left p-1" style={{ width: '14%' }}>Part Number</th>
+                          <th className="text-left p-1" style={{ width: showLaborCol ? '22%' : '28%' }}>Description</th>
+                          <th className="text-center p-1" style={{ width: '6%' }}>QTY</th>
+                          <th className="text-center p-1" style={{ width: '6%' }}>Unit</th>
+                          {showLaborCol && <th className="text-center p-1" style={{ width: '8%' }}>Labor</th>}
+                          <th className="text-center p-1" style={{ width: '11%' }}>Price</th>
+                          <th className="text-center p-1" style={{ width: '11%' }}>Total</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(editing.items || []).map((item: any, idx: number) => (
                           <tr key={idx}>
                             <td className="py-0.5 text-center">{idx + 1}</td>
-                            <td className="py-0.5">{item.partNumber}</td>
-                            <td className="py-0.5" style={{ wordBreak: 'break-word', maxWidth: '140px' }}>{item.description}</td>
+                            <td className="py-0.5 text-left">{item.partNumber}</td>
+                            <td className="py-0.5 text-left" style={{ wordBreak: 'break-word', maxWidth: '120px', whiteSpace: 'normal' }}>{(item.description || '').length > 35 ? (item.description || '').slice(0, 35) + ' ' + (item.description || '').slice(35) : item.description}</td>
                             <td className="py-0.5 text-center">{item.qty}</td>
                             <td className="py-0.5 text-center">{item.unit || 'pcs'}</td>
                             {showLaborCol && <td className="py-0.5 text-center">{money(item.labor || 0)}</td>}
