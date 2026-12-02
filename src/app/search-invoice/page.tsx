@@ -108,13 +108,12 @@ export default function SearchInvoicePage() {
     const style = document.createElement('style');
     style.id = 'a5-reprint';
     style.innerHTML = `@media print { 
-  @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; }
-  @page { margin-top: 0; margin-bottom: 0; }
+  @page { size: A5 portrait; margin: 38mm 5mm 5mm 5mm; }
+  body { margin: 0; padding: 0; }
   body * { visibility: hidden; } 
   .a5-print, .a5-print * { visibility: visible; } 
-  .a5-print { position: absolute; left: 0; top: 0; width: 100%; }
+  .a5-print { position: absolute; left: 0; top: 0; width: 100%; max-height: 180mm; overflow: hidden; }
   .no-print { display: none !important; }
-  header, footer, .header, .footer { display: none !important; }
 }`;
     document.head.appendChild(style);
     setTimeout(() => {
@@ -334,7 +333,7 @@ export default function SearchInvoicePage() {
             </table>
             <div className="text-center font-bold mb-1">Total: ₱{Number(editing.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
             <div className="text-center font-bold text-green-700 mb-3">Points earned: {pointsFor(editing)} (₱200 = 1 point)</div>
-            <div className="a5-print hidden print:block font-bold" style={{ fontSize: '11px', lineHeight: 1.25 }}>
+            <div className="a5-print hidden print:block font-bold" style={{ fontSize: '10px', lineHeight: 1.2, maxHeight: '180mm', overflow: 'hidden' }}>
               {(() => {
                 const branchName = (editing.salesOutlet === 'timitsu' ? 'TIMMITSU AUTO PARTS' : editing.salesOutlet === 'sezan' ? 'SEZAN BALIWAG AUTO PARTS' : (editing.branch || currentBranch() || '').toUpperCase() + ' AUTO PARTS');
                 const net = Math.round((Number(editing.total || 0) / 1.12) * 100) / 100;
@@ -357,14 +356,14 @@ export default function SearchInvoicePage() {
                     <table className="w-full border-collapse" style={{ fontSize: '9px' }}>
                       <thead>
                         <tr style={{ background: '#007FFF', color: 'white' }}>
-                          <th className="text-center p-1" style={{ width: '5%' }}>Item</th>
-                          <th className="text-left p-1" style={{ width: '14%' }}>Part Number</th>
-                          <th className="text-left p-1" style={{ width: showLaborCol ? '22%' : '28%' }}>Description</th>
-                          <th className="text-center p-1" style={{ width: '6%' }}>QTY</th>
-                          <th className="text-center p-1" style={{ width: '6%' }}>Unit</th>
-                          {showLaborCol && <th className="text-center p-1" style={{ width: '8%' }}>Labor</th>}
-                          <th className="text-center p-1" style={{ width: '11%' }}>Price</th>
-                          <th className="text-center p-1" style={{ width: '11%' }}>Total</th>
+                          <th className="text-center p-0" style={{ width: '4%', fontSize: '8px' }}>#</th>
+                          <th className="text-left p-0" style={{ width: '12%', fontSize: '8px' }}>Part No.</th>
+                          <th className="text-left p-0" style={{ width: showLaborCol ? '20%' : '26%', fontSize: '8px' }}>Description</th>
+                          <th className="text-center p-0" style={{ width: '5%', fontSize: '8px' }}>QTY</th>
+                          <th className="text-center p-0" style={{ width: '5%', fontSize: '8px' }}>Unit</th>
+                          {showLaborCol && <th className="text-center p-0" style={{ width: '7%', fontSize: '8px' }}>Labor</th>}
+                          <th className="text-center p-0" style={{ width: '10%', fontSize: '8px' }}>Price</th>
+                          <th className="text-center p-0" style={{ width: '10%', fontSize: '8px' }}>Total</th>
                         </tr>
                       </thead>
                       <tbody>
