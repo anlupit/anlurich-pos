@@ -53,25 +53,35 @@ export default function PrintReportsPage() {
 
     const list: any[] = [];
     let total = 0;
-    sales.sort((a, b) => String(a.invoiceNo || '').localeCompare(String(b.invoiceNo || '')));
     sales.forEach((s) => {
       const type = classify(s);
-      (s.items || s.lines || []).forEach((item: any) => {
-        const lineTotal = item.total || (item.qty || 0) * (item.price || 0);
-        total += lineTotal;
-        list.push({
-          type,
-          invoiceNo: s.invoiceNo,
-          partNumber: item.partNumber,
-          description: item.description,
-          qty: item.qty,
-          unit: item.unit,
-          price: item.price,
-          total: lineTotal,
-        });
+      const grand = Number(s.total || s.grandTotal || 0);
+      const net = Math.round((grand / 1.12) * 100) / 100;
+      const vat = Math.round((grand - net) * 100) / 100;
+      const ewt = Number(s.ewt || 0);
+      const amountDue = Math.round((grand - ewt) * 100) / 100;
+      total += amountDue;
+      list.push({
+        invoiceNo: s.invoiceNo || s.invoiceNumber || '',
+        type,
+        customerName: s.customerName || '',
+        netOfVat: net,
+        vat12: vat,
+        totalAmount: grand,
+        ewt1: ewt,
+        amountDue,
       });
     });
-    setRows(list);
+    // Sort: Invoice Type, then Invoice Number latest to oldest
+    list.sort((a, b) => {
+      if (a.type !== b.type) return String(a.type).localeCompare(String(b.type));
+      return String(b.invoiceNo).localeCompare(String(a.invoiceNo));
+    });
+    // Move No Invoice to the bottom
+    const noInvRows = list.filter(r => r.type === 'No Invoice');
+    const otherRows = list.filter(r => r.type !== 'No Invoice');
+    const finalList = [...otherRows, ...noInvRows];
+    setRows(finalList);
     setGrand(total);
     const label = mode === 'daily' ? formatDate(salesDate) : `${new Date(`${year}-${month}-01`).toLocaleString('en-US', { month: 'long' })} ${year}`;
     setTitle(`${mode === 'daily' ? 'Daily' : 'Monthly'} Sales — ${label}${branchFilter ? ` (${branchFilter})` : ''}`);
@@ -97,11 +107,11 @@ export default function PrintReportsPage() {
   };
 
   const downloadCsv = () => {
-    const headers = report === 'sales' ? ['Type', 'Invoice No', 'Part Number', 'Description', 'Qty', 'Unit', 'Price', 'Total'] : ['Date', 'Supplier', 'Invoice No', 'Total', 'Status'];
+    const headers = report === 'sales' ? ['Invoice Number', 'Invoice Type', 'Customer Name', 'Net of VAT', '12% VAT', 'Total Amount', 'EWT 1%', 'Amount Due'] : ['Date', 'Supplier', 'Invoice No', 'Total', 'Status'];
     const lines = [headers.join(',')];
     rows.forEach((r) => {
       if (report === 'sales') {
-        lines.push([r.type, r.invoiceNo, r.partNumber, `"${r.description || ''}"`, r.qty, r.unit, r.price, r.total].join(','));
+        lines.push([r.invoiceNo, r.type, `"${r.customerName || ''}"`, r.netOfVat, r.vat12, r.totalAmount, r.ewt1, r.amountDue].join(','));
       } else {
         lines.push([r.date, `"${r.supplier || ''}"`, r.invoiceNo, r.total, r.status].join(','));
       }
@@ -217,28 +227,30 @@ export default function PrintReportsPage() {
               <table className="w-full text-sm">
                 <thead className="bg-blue-600 text-white">
                   <tr>
-                    <th className="text-left p-2">Type</th>
-                    <th className="text-left p-2">Invoice No</th>
-                    <th className="text-left p-2">Part Number</th>
-                    <th className="text-left p-2">Description</th>
-                    <th className="text-center p-2">Qty</th>
-                    <th className="text-right p-2">Price</th>
-                    <th className="text-right p-2">Total</th>
+                    <th className="text-left p-2">Invoice Number</th>
+                    <th className="text-left p-2">Invoice Type</th>
+                    <th className="text-left p-2">Customer Name</th>
+                    <th className="text-right p-2">Net of VAT</th>
+                    <th className="text-right p-2">12% VAT</th>
+                    <th className="text-right p-2">Total Amount</th>
+                    <th className="text-right p-2">EWT 1%</th>
+                    <th className="text-right p-2">Amount Due</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i} className="border-t">
-                      <td className="p-2">{r.type}</td>
                       <td className="p-2">{r.invoiceNo}</td>
-                      <td className="p-2">{r.partNumber}</td>
-                      <td className="p-2">{r.description}</td>
-                      <td className="p-2 text-center">{r.qty}</td>
-                      <td className="p-2 text-right">₱{r.price?.toLocaleString()}</td>
-                      <td className="p-2 text-right">₱{r.total?.toLocaleString()}</td>
+                      <td className="p-2">{r.type}</td>
+                      <td className="p-2">{r.customerName}</td>
+                      <td className="p-2 text-right">₱{r.netOfVat?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="p-2 text-right">₱{r.vat12?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="p-2 text-right">₱{r.totalAmount?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="p-2 text-right">₱{r.ewt1?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="p-2 text-right">₱{r.amountDue?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     </tr>
                   ))}
-                  {rows.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-gray-400">No sales found</td></tr>}
+                  {rows.length === 0 && <tr><td colSpan={8} className="p-4 text-center text-gray-400">No sales found</td></tr>}
                 </tbody>
               </table>
             )}
