@@ -724,7 +724,13 @@ export default function POSPage() {
     style.id = 'a5-receipt';
     const branch = (currentBranch() || '').toLowerCase();
     const modern = true;
-    style.innerHTML = `@media print { @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; } }`;
+    style.innerHTML = `@media print { 
+  @page { size: A5 portrait; margin: 38mm 8mm 8mm 8mm; } 
+  body * { visibility: hidden; } 
+  .a5-print, .a5-print * { visibility: visible; } 
+  .a5-print { position: absolute; left: 0; top: 0; width: 100%; }
+  .print\\:hidden { display: none !important; }
+}`;
     document.head.appendChild(style);
     setTimeout(() => {
       window.print();
@@ -1267,7 +1273,7 @@ export default function POSPage() {
         const ewtAmt = savedSale.ewt || 0;
         const showLaborCol = ['anlurich', 'avenders'].includes(branch) && savedSale.items?.some((it: any) => Number(it.labor || 0) > 0);
         return (
-          <div className="hidden print:block font-bold" style={{ fontSize: font, lineHeight: 1.25, maxHeight: '60%', overflow: 'hidden' }}>
+          <div className="a5-print hidden print:block font-bold" style={{ fontSize: font, lineHeight: 1.25, maxHeight: '60%', overflow: 'hidden' }}>
             <div className="text-center mb-1">
               <div style={{ fontSize: '14px' }}>{branchName}</div>
               <div style={{ fontSize: '16px' }}>BILLING STATEMENT</div>
@@ -1282,14 +1288,14 @@ export default function POSPage() {
             <table className="w-full border-collapse" style={{ fontSize: '10px' }}>
               <thead>
                 <tr style={{ background: '#007FFF', color: 'white' }}>
-                  <th className="text-center p-1" style={{ width: '7%' }}>Item No.</th>
-                  <th className="text-center p-1" style={{ width: '14%' }}>Part Number</th>
-                  <th className="text-center p-1" style={{ width: showLaborCol ? '28%' : '35%' }}>Description</th>
-                  <th className="text-center p-1" style={{ width: '7%' }}>QTY</th>
-                  <th className="text-center p-1" style={{ width: '7%' }}>Unit</th>
-                  {showLaborCol && <th className="text-center p-1" style={{ width: '10%' }}>Labor</th>}
-                  <th className="text-center p-1" style={{ width: '12%' }}>Price</th>
-                  <th className="text-center p-1" style={{ width: '12%' }}>Total</th>
+                  <th className="text-center p-1" style={{ width: '6%' }}>Item</th>
+                  <th className="text-center p-1" style={{ width: '12%' }}>Part No.</th>
+                  <th className="text-center p-1" style={{ width: showLaborCol ? '24%' : '30%' }}>Description</th>
+                  <th className="text-center p-1" style={{ width: '6%' }}>QTY</th>
+                  <th className="text-center p-1" style={{ width: '6%' }}>Unit</th>
+                  {showLaborCol && <th className="text-center p-1" style={{ width: '8%' }}>Labor</th>}
+                  <th className="text-center p-1" style={{ width: '10%' }}>Price</th>
+                  <th className="text-center p-1" style={{ width: '10%' }}>Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -1297,7 +1303,7 @@ export default function POSPage() {
                   <tr key={item.itemNo || idx}>
                     <td className="py-0.5 text-center">{idx + 1}</td>
                     <td className="py-0.5">{item.partNumber}</td>
-                    <td className="py-0.5" style={{ wordBreak: 'break-word', maxWidth: '140px' }}>{item.description}</td>
+                    <td className="py-0.5" style={{ wordBreak: 'break-word', maxWidth: '100px' }}>{item.description}</td>
                     <td className="py-0.5 text-center">{item.qty}</td>
                     <td className="py-0.5 text-center">{item.unit || 'pcs'}</td>
                     {showLaborCol && <td className="py-0.5 text-center">{money(item.labor || 0)}</td>}
