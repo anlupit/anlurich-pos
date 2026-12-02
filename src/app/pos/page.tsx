@@ -492,6 +492,9 @@ export default function POSPage() {
   const handleSave = async () => {
     if (savingRef.current) return;
     if (!invoiceNo.trim()) return alert('Enter Sales Invoice No.');
+    // Prevent duplicate invoice numbers
+    const existing = loadSales().find((s) => String(s.invoiceNo || '').trim().toLowerCase() === invoiceNo.trim().toLowerCase());
+    if (existing) return alert(`Invoice No. ${invoiceNo} already exists. Use a different number.`);
     const valid = lines.filter((l) => l.partNumber.trim() && l.qty > 0);
     if (valid.length === 0) return alert('Add at least one item');
     const branch = (currentBranch() || sessionStorage.getItem('anlurich-auth') || '').toLowerCase();

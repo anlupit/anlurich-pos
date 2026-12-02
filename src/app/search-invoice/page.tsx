@@ -317,6 +317,7 @@ export default function SearchInvoicePage() {
             <div className="text-center font-bold text-green-700 mb-3">Points earned: {pointsFor(editing)} (₱200 = 1 point)</div>
             <div className="flex gap-3">
               <button onClick={() => setEditing(null)} className="flex-1 bg-gray-500 text-white py-2 rounded-lg">Close</button>
+              <button onClick={() => window.print()} className="flex-1 bg-blue-600 text-white py-2 rounded-lg">Print</button>
               <button onClick={deleteInvoice} className="flex-1 bg-red-600 text-white py-2 rounded-lg">Delete Invoice</button>
               <button onClick={saveEdit} className="flex-1 bg-green-600 text-white py-2 rounded-lg">Save Changes</button>
             </div>

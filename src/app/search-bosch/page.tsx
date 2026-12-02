@@ -170,6 +170,7 @@ export default function SearchBoschInvoicePage() {
             <div className="text-center font-black mt-3">Grand Total {money(viewing.total)}</div>
             <div className="flex justify-end gap-2 mt-3">
               <button onClick={() => setViewing(null)} className="bg-gray-700 text-white px-4 py-2 rounded">Close</button>
+              <button onClick={() => window.print()} className="bg-blue-600 text-white px-4 py-2 rounded ml-2">Print</button>
               <button onClick={updateInvoice} className="text-white px-4 py-2 rounded font-bold" style={{ background: '#002366' }}>Update</button>
             </div>
           </div>
