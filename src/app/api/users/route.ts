@@ -39,34 +39,24 @@ export async function GET() {
     );
     return NextResponse.json(DEFAULT_USERS);
   }
-  // Ensure new branches exist in stored users
+  // Ensure new branches exist and passwords are current
   let stored = JSON.parse(rows[0].value);
   if (!Array.isArray(stored)) stored = [];
-  const existing = new Set(stored.map((u: any) => u.branch));
   let changed = false;
   for (const def of DEFAULT_USERS) {
-    if (!existing.has(def.branch)) {
+    const idx = stored.findIndex((u: any) => u.branch === def.branch && u.name === def.name);
+    if (idx === -1) {
       stored.push(def);
+      changed = true;
+    } else if (stored[idx].password !== def.password) {
+      stored[idx].password = def.password;
       changed = true;
     }
   }
   if (changed) {
     await pool.query(`UPDATE app_data SET value = $1, updated_at = NOW() WHERE key = 'anlurich-users'`, [JSON.stringify(stored)]);
   }
-  try {
-    const stored = JSON.parse(rows[0].value);
-    const merged = [...stored];
-    DEFAULT_USERS.forEach((d) => {
-      if (!merged.some((u: any) => u.branch === d.branch && u.name === d.name)) merged.push(d);
-    });
-    if (merged.length !== stored.length) {
-      await pool.query(
-        `UPDATE app_data SET value = $1, updated_at = NOW() WHERE key = 'anlurich-users'`,
-        [JSON.stringify(merged)]
-      );
-    }
-    return NextResponse.json(merged);
-  } catch { return NextResponse.json(DEFAULT_USERS); }
+  return NextResponse.json(stored);
 }
 
 export async function POST(req: Request) {
