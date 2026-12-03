@@ -9,8 +9,13 @@ const BUTTONS = [
   { id: 'avenders', name: 'Avenders', location: 'Sta.Rosa Laguna' },
   { id: 'dasma', name: 'Dasma Auto Parts', location: 'Dasma Cavite' },
   { id: 'lipa', name: 'Lipa Auto Parts', location: 'Lipa Batangas' },
-  { id: 'sezan', name: 'Baliwag Auto Parts', location: 'Baliwag Bulacan' },
+  { id: 'sezan', name: 'Sezan', location: 'Baliwag Bulacan' },
   { id: 'admin', name: 'Anlu Pit', location: 'Admin' },
+];
+
+const EXTRA_BUTTONS = [
+  { id: 'alstarosa', name: 'A & L Auto Parts', location: 'Sta. Rosa' },
+  { id: 'timitsu', name: 'Timitsu', location: 'Baliwag' },
 ];
 const ANNOUNCEMENTS_KEY = 'anlurich-announcements';
 const BRANCH_KEY = 'anlurich-branch';
@@ -88,7 +93,16 @@ export default function Home() {
         <div className="flex-1 rounded-xl overflow-hidden mb-2 shadow bg-white min-h-0">
           {banner ? <img src={banner} alt="Banner" className="w-full h-full object-cover object-center" /> : <div className="w-full h-full bg-gradient-to-r from-sky-200 via-blue-100 to-orange-200" />}
         </div>
-        <div className="text-sm font-semibold mb-2 text-center md:text-right">Powered & Designed by Anlu</div>
+        <div className="flex items-start gap-4 mb-2">
+          <div className="flex flex-col gap-2 w-40">
+            {EXTRA_BUTTONS.map((b) => (
+              <button key={b.id} onClick={() => { setLoginFor(b.id); setLoginName(''); setLoginPassword(''); setLoginError(''); }} className="text-center">
+                <div className="h-10 bg-gradient-to-b from-[#7c6bff] to-[#6d5efc] text-white rounded-xl px-2 py-1 text-xs font-semibold shadow flex items-center justify-center">{b.name}</div>
+              </button>
+            ))}
+          </div>
+          <div className="flex-1 text-sm font-semibold text-right">Powered & Designed by Anlu</div>
+        </div>
         <div className="bg-white text-gray-900 rounded-xl shadow p-3 mb-2">
           <h2 className="font-semibold mb-1 text-base">Announcements</h2>
           {announcements.length === 0 ? (

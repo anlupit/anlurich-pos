@@ -11,6 +11,7 @@ export const BRANCH_OPTIONS = [
   { id: 'lipa', name: 'Lipa Auto Parts' },
   { id: 'sezan', name: 'Sezan Baliwag Auto Parts' },
   { id: 'timitsu', name: 'Timitsu Baliwag Auto Parts' },
+  { id: 'alstarosa', name: 'A & L Sta. Rosa Auto Parts' },
   { id: 'avenders', name: 'Avenders Auto Parts' },
   { id: 'admin', name: 'ADMIN' },
 ];
@@ -20,7 +21,8 @@ const DEFAULT_USERS: UserAccount[] = [
   { id: 'dasma-1', branch: 'dasma', name: 'User 1', password: 'Grapes!' },
   { id: 'lipa-1', branch: 'lipa', name: 'User 1', password: 'Oranges!' },
   { id: 'sezan-1', branch: 'sezan', name: 'User 1', password: 'Mangoes!' },
-  { id: 'timitsu-1', branch: 'timitsu', name: 'User 1', password: 'Avocado!' },
+  { id: 'timitsu-1', branch: 'timitsu', name: 'User 1', password: 'Mangoes!' },
+  { id: 'alstarosa-1', branch: 'alstarosa', name: 'User 1', password: 'Lorie' },
   { id: 'avenders-1', branch: 'avenders', name: 'User 1', password: 'Thor!' },
   { id: 'admin-1', branch: 'admin', name: 'Anlupit', password: 'Guitar88!' },
 ];

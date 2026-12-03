@@ -8,8 +8,9 @@ import { loadInvoices, loadInvoicesCloud, updateInvoices, loadSales, loadSalesCl
 const BRANCH_NAMES: Record<string, string> = {
   anlurich: 'ANLURICH OPC',
   dasma: 'DASMA AUTO PARTS',
-  sezan: 'SEZAN',
-  timitsu: 'TIMITSU',
+  sezan: 'SEZAN BALIWAG AUTO PARTS',
+  timitsu: 'TIMITSU BALIWAG AUTO PARTS',
+  alstarosa: 'A & L STA. ROSA AUTO PARTS',
   avenders: 'AVENDERS',
   lipa: 'LIPA AUTO PARTS',
 };

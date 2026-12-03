@@ -500,7 +500,7 @@ export default function POSPage() {
     const valid = lines.filter((l) => l.partNumber.trim() && l.qty > 0);
     if (valid.length === 0) return alert('Add at least one item');
     const branch = (currentBranch() || sessionStorage.getItem('anlurich-auth') || '').toLowerCase();
-    const saleBranch = branch === 'sezan' ? salesOutlet : branch;
+    const saleBranch = branch;
     if (!saleBranch || saleBranch === 'unknown') return alert('Branch is missing. Go back to the branch dashboard, then open POS again.');
 
     savingRef.current = true;
@@ -725,14 +725,14 @@ export default function POSPage() {
     const branch = (currentBranch() || '').toLowerCase();
     const modern = true;
     style.innerHTML = `@media print { 
-  @page { size: A5 portrait; margin: 30mm 5mm 5mm 5mm; }
-  html, body { margin: 0; padding: 0; height: auto; }
-  body * { visibility: hidden; }
-  .a5-print, .a5-print * { visibility: visible; }
-  .a5-print { position: absolute; left: 0; top: 0; width: 138mm; height: auto; page-break-after: avoid; page-break-inside: avoid; }
-  .no-print, .print\:hidden { display: none !important; }
+  @page { size: A4 portrait; margin: 10mm 8mm 10mm 8mm; }
+  html, body { margin: 0 !important; padding: 0 !important; height: auto !important; }
+  body * { visibility: hidden !important; }
+  .a5-print, .a5-print * { visibility: visible !important; }
+  .a5-print { position: absolute !important; left: 0 !important; top: 0 !important; width: 194mm !important; }
+  .no-print, .print\\:hidden { display: none !important; }
 }`;
-document.title = '';
+document.title = ' ';
     document.head.appendChild(style);
     setTimeout(() => {
       window.print();
@@ -749,15 +749,7 @@ document.title = '';
       <div className="flex items-baseline gap-3 mb-1 print:hidden">
         <h1 className="text-lg font-bold text-yellow-600">{bosch ? 'Bosch Power Tool Invoice Sales' : noInvoice ? 'No Invoice' : 'Point of Sale'}</h1>
         <span className="text-xl font-black tracking-wide">{noInvoice ? 'Walk-in without invoice' : 'WALK-IN Customer Invoicing'}</span>
-        {(currentBranch() || '').toLowerCase() === 'sezan' && (
-          <label className="ml-auto flex items-center gap-2 text-sm font-bold">
-            Sales
-            <select className="border rounded px-2 py-1 text-center" value={salesOutlet} onChange={(e) => setSalesOutlet(e.target.value)}>
-              <option value="sezan">Sezan Baliwag Auto Parts</option>
-              <option value="timitsu">Timitsu Auto Parts</option>
-            </select>
-          </label>
-        )}
+
 
       </div>
       <div className="text-xs text-gray-500 mb-1 print:hidden">AUTO PARTS INVENTORY SYSTEM (APIS)</div>

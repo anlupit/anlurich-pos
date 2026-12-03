@@ -583,7 +583,7 @@ export function loadQuotations(branch?: string): any[] {
 }
 
 export async function loadQuotationsCloud(branch?: string): Promise<any[]> {
-  const branches = branch && branch !== 'admin' ? [branch] : ['anlurich', 'dasma', 'lipa', 'sezan', 'avenders'];
+  const branches = branch && branch !== 'admin' ? [branch] : ['anlurich', 'dasma', 'lipa', 'sezan', 'timitsu', 'alstarosa', 'avenders'];
   const all: any[] = [];
   for (const b of branches) {
     const key = `anlurich-quotations-${b}`;

@@ -108,11 +108,11 @@ export default function SearchInvoicePage() {
     const style = document.createElement('style');
     style.id = 'a5-reprint';
     style.innerHTML = `@media print { 
-  @page { size: A5 portrait; margin: 5mm 2mm 5mm 2mm; }
+  @page { size: A4 portrait; margin: 10mm 8mm 10mm 8mm; }
   html, body { margin: 0 !important; padding: 0 !important; height: auto !important; overflow: hidden !important; }
   body * { visibility: hidden !important; }
   .a5-print, .a5-print * { visibility: visible !important; }
-  .a5-print { position: absolute !important; left: 0 !important; top: 0 !important; width: 144mm !important; max-height: 195mm !important; overflow: hidden !important; page-break-after: avoid !important; page-break-inside: avoid !important; }
+  .a5-print { position: absolute !important; left: 0 !important; top: 0 !important; width: 194mm !important; max-height: 195mm !important; overflow: hidden !important; page-break-after: avoid !important; page-break-inside: avoid !important; }
   .no-print, .print\\:hidden { display: none !important; }
 }`;
 document.title = ' ';
@@ -411,7 +411,7 @@ document.title = ' ';
             </div>
             <div className="flex gap-3 no-print">
               <button onClick={() => setEditing(null)} className="flex-1 bg-gray-500 text-white py-2 rounded-lg">Close</button>
-              <button onClick={doReprint} className="flex-1 bg-blue-600 text-white py-2 rounded-lg">Print A5</button>
+              <button onClick={doReprint} className="flex-1 bg-blue-600 text-white py-2 rounded-lg">Print A4</button>
               <button onClick={deleteInvoice} className="flex-1 bg-red-600 text-white py-2 rounded-lg">Delete Invoice</button>
               <button onClick={saveEdit} className="flex-1 bg-green-600 text-white py-2 rounded-lg">Save Changes</button>
             </div>

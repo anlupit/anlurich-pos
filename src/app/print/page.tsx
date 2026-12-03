@@ -142,14 +142,7 @@ export default function PrintReportsPage() {
             <div className="bg-white rounded-xl p-5 w-full max-w-sm">
               <div className="font-bold mb-3">Daily Sales</div>
               <input type="date" className="w-full border rounded px-3 py-2 mb-3" value={salesDate} onChange={(e) => setSalesDate(e.target.value)} />
-              {branchFilter === 'sezan' || branchFilter === 'timitsu' ? (
-                <select className="w-full border rounded px-3 py-2 mb-4" value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
-                  <option value="sezan">Sezan Baliwag</option>
-                  <option value="timitsu">Timitsu</option>
-                </select>
-              ) : (
-                <div className="w-full border rounded px-3 py-2 mb-4 bg-gray-100 capitalize">{branchFilter || 'Branch'}</div>
-              )}
+              <div className="w-full border rounded px-3 py-2 mb-4 bg-gray-100 capitalize">{branchFilter || 'Branch'}</div>
               <div className="flex gap-3">
                 <button onClick={() => setPick(null)} className="flex-1 bg-gray-500 text-white py-2 rounded-lg">Cancel</button>
                 <button onClick={() => runSales('daily')} className="flex-1 bg-blue-600 text-white py-2 rounded-lg">Preview</button>
@@ -174,14 +167,7 @@ export default function PrintReportsPage() {
                   ))}
                 </select>
               </div>
-              {branchFilter === 'sezan' || branchFilter === 'timitsu' ? (
-                <select className="w-full border rounded px-3 py-2 mb-4" value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
-                  <option value="sezan">Sezan Baliwag</option>
-                  <option value="timitsu">Timitsu</option>
-                </select>
-              ) : (
-                <div className="w-full border rounded px-3 py-2 mb-4 bg-gray-100 capitalize">{branchFilter || 'Branch'}</div>
-              )}
+              <div className="w-full border rounded px-3 py-2 mb-4 bg-gray-100 capitalize">{branchFilter || 'Branch'}</div>
               <div className="flex gap-3">
                 <button onClick={() => setPick(null)} className="flex-1 bg-gray-500 text-white py-2 rounded-lg">Cancel</button>
                 <button onClick={() => runSales('monthly')} className="flex-1 bg-indigo-600 text-white py-2 rounded-lg">Preview</button>
