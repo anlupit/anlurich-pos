@@ -281,6 +281,8 @@ export default function EmployeeSalaryPage() {
     alert(`Uploaded ${saved} of ${rows.length} employees.`);
     e.target.value = '';
   };
+
+  const downloadAllEmployees = async () => {
     const b = branch || currentBranch() || '';
     const [profilesRes, salariesRes] = await Promise.all([
       fetch(`/api/records?table=employee_profiles&branch=${b}`, { cache: 'no-store' }),
@@ -327,6 +329,8 @@ export default function EmployeeSalaryPage() {
     }
     XLSX.writeFile(wb, `employees-and-salaries-${b}.xlsx`);
   };
+
+  const downloadList = async () => {
     const XLSX = await import('xlsx');
     const salaries = await fetch(`/api/records?table=employee_salaries&branch=${branch}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => []);
     const latest = new Map<string, any>();

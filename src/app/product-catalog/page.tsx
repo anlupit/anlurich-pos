@@ -356,6 +356,8 @@ export default function ProductCatalogPage() {
     XLSX.utils.book_append_sheet(wb, sheet, 'All Products');
     XLSX.writeFile(wb, 'all-products.xlsx');
   };
+
+  const downloadSelected = async () => {
     const rows = products.filter((p) => selected.includes(p.id));
     if (!rows.length) return alert('Tick the products to download.');
     const XLSX = await import('xlsx');
