@@ -177,6 +177,8 @@ export default function SearchPurchasePage() {
     alert(`Uploaded ${saved} of ${rows.length} supplier invoices.`);
     e.target.value = '';
   };
+
+  const downloadResults = async () => {
     if (!results.length) return alert('Search first.');
     const XLSX = await import('xlsx');
     const data = mode === 'product'
