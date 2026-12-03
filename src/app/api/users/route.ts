@@ -12,7 +12,8 @@ const DEFAULT_USERS = [
   { id: 'dasma-1', branch: 'dasma', name: 'User 1', password: 'Grapes!' },
   { id: 'lipa-1', branch: 'lipa', name: 'User 1', password: 'Oranges!' },
   { id: 'sezan-1', branch: 'sezan', name: 'User 1', password: 'Mangoes!' },
-  { id: 'timitsu-1', branch: 'timitsu', name: 'User 1', password: 'Avocado!' },
+  { id: 'timitsu-1', branch: 'timitsu', name: 'User 1', password: 'Mangoes!' },
+  { id: 'alstarosa-1', branch: 'alstarosa', name: 'User 1', password: 'Lorie' },
   { id: 'avenders-1', branch: 'avenders', name: 'User 1', password: 'Thor!' },
   { id: 'admin-1', branch: 'admin', name: 'Anlupit', password: 'Guitar88!' },
 ];
@@ -37,6 +38,20 @@ export async function GET() {
       [JSON.stringify(DEFAULT_USERS)]
     );
     return NextResponse.json(DEFAULT_USERS);
+  }
+  // Ensure new branches exist in stored users
+  let stored = JSON.parse(rows[0].value);
+  if (!Array.isArray(stored)) stored = [];
+  const existing = new Set(stored.map((u: any) => u.branch));
+  let changed = false;
+  for (const def of DEFAULT_USERS) {
+    if (!existing.has(def.branch)) {
+      stored.push(def);
+      changed = true;
+    }
+  }
+  if (changed) {
+    await pool.query(`UPDATE app_data SET value = $1, updated_at = NOW() WHERE key = 'anlurich-users'`, [JSON.stringify(stored)]);
   }
   try {
     const stored = JSON.parse(rows[0].value);

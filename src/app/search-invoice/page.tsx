@@ -108,7 +108,7 @@ export default function SearchInvoicePage() {
     const style = document.createElement('style');
     style.id = 'a5-reprint';
     style.innerHTML = `@media print { 
-  @page { size: A4 portrait; margin: 10mm 8mm 10mm 8mm; }
+  @page { size: A4 portrait; margin: 15mm 10mm 10mm 10mm; }
   html, body { margin: 0 !important; padding: 0 !important; height: auto !important; overflow: hidden !important; }
   body * { visibility: hidden !important; }
   .a5-print, .a5-print * { visibility: visible !important; }
@@ -334,7 +334,7 @@ document.title = ' ';
             </table>
             <div className="text-center font-bold mb-1">Total: ₱{Number(editing.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
             <div className="text-center font-bold text-green-700 mb-3">Points earned: {pointsFor(editing)} (₱200 = 1 point)</div>
-            <div className="a5-print hidden print:block font-bold" style={{ fontSize: '10px', lineHeight: 1.2, maxHeight: '180mm', overflow: 'hidden' }}>
+            <div className="a5-print hidden print:block font-bold" style={{ fontSize: '9px', lineHeight: 1.1, maxHeight: '250mm', overflow: 'hidden' }}>
               {(() => {
                 const branchName = (editing.salesOutlet === 'timitsu' ? 'TIMMITSU AUTO PARTS' : editing.salesOutlet === 'sezan' ? 'SEZAN BALIWAG AUTO PARTS' : (editing.branch || currentBranch() || '').toUpperCase() + ' AUTO PARTS');
                 const net = Math.round((Number(editing.total || 0) / 1.12) * 100) / 100;

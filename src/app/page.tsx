@@ -94,10 +94,10 @@ export default function Home() {
           {banner ? <img src={banner} alt="Banner" className="w-full h-full object-cover object-center" /> : <div className="w-full h-full bg-gradient-to-r from-sky-200 via-blue-100 to-orange-200" />}
         </div>
         <div className="flex items-start gap-4 mb-2">
-          <div className="flex flex-col gap-2 w-40">
+          <div className="flex gap-2">
             {EXTRA_BUTTONS.map((b) => (
               <button key={b.id} onClick={() => { setLoginFor(b.id); setLoginName(''); setLoginPassword(''); setLoginError(''); }} className="text-center">
-                <div className="h-10 bg-gradient-to-b from-[#7c6bff] to-[#6d5efc] text-white rounded-xl px-2 py-1 text-xs font-semibold shadow flex items-center justify-center">{b.name}</div>
+                <div className="h-10 w-36 bg-gradient-to-b from-[#7c6bff] to-[#6d5efc] text-white rounded-xl px-2 py-1 text-xs font-semibold shadow flex items-center justify-center">{b.name}</div>
               </button>
             ))}
           </div>
@@ -119,7 +119,7 @@ export default function Home() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
           <div className="bg-white rounded-xl p-5 w-full max-w-sm">
             <h2 className="font-bold mb-1">Login</h2>
-            <p className="text-sm text-gray-500 mb-3">{BUTTONS.find((b) => b.id === loginFor)?.name}</p>
+            <p className="text-sm text-gray-500 mb-3">{[...BUTTONS, ...EXTRA_BUTTONS].find((b) => b.id === loginFor)?.name}</p>
             <form onSubmit={(e) => { e.preventDefault(); submitLogin(); }}>
               <input className="w-full border rounded px-3 py-2 mb-2" placeholder="Login Name" value={loginName} onChange={(e) => setLoginName(e.target.value)} />
               <input type="password" className="w-full border rounded px-3 py-2 mb-2" placeholder="Password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} />

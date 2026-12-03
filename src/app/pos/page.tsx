@@ -725,7 +725,7 @@ export default function POSPage() {
     const branch = (currentBranch() || '').toLowerCase();
     const modern = true;
     style.innerHTML = `@media print { 
-  @page { size: A4 portrait; margin: 10mm 8mm 10mm 8mm; }
+  @page { size: A4 portrait; margin: 15mm 10mm 10mm 10mm; }
   html, body { margin: 0 !important; padding: 0 !important; height: auto !important; }
   body * { visibility: hidden !important; }
   .a5-print, .a5-print * { visibility: visible !important; }
@@ -1267,7 +1267,7 @@ document.title = ' ';
         const ewtAmt = savedSale.ewt || 0;
         const showLaborCol = ['anlurich', 'avenders'].includes(branch) && savedSale.items?.some((it: any) => Number(it.labor || 0) > 0);
         return (
-          <div className="a5-print hidden print:block font-bold" style={{ fontSize: font, lineHeight: 1.25, maxHeight: '60%', overflow: 'hidden' }}>
+          <div className="a5-print hidden print:block font-bold" style={{ fontSize: '9px', lineHeight: 1.1, maxHeight: '250mm', overflow: 'hidden' }}>
             <div className="text-center mb-1">
               <div style={{ fontSize: '14px' }}>{branchName}</div>
               <div style={{ fontSize: '16px' }}>BILLING STATEMENT</div>
@@ -1282,12 +1282,12 @@ document.title = ' ';
             <table className="w-full border-collapse" style={{ fontSize: '10px' }}>
               <thead>
                 <tr style={{ background: '#007FFF', color: 'white' }}>
-                  <th className="text-center p-1" style={{ width: '6%' }}>Item</th>
-                  <th className="text-center p-1" style={{ width: '12%' }}>Part No.</th>
-                  <th className="text-center p-1" style={{ width: showLaborCol ? '24%' : '30%' }}>Description</th>
+                  <th className="text-center p-1" style={{ width: '5%' }}>#</th>
+                  <th className="text-center p-1" style={{ width: '15%' }}>Part No.</th>
+                  <th className="text-center p-1" style={{ width: '40%' }}>Description</th>
                   <th className="text-center p-1" style={{ width: '6%' }}>QTY</th>
-                  <th className="text-center p-1" style={{ width: '6%' }}>Unit</th>
-                  {showLaborCol && <th className="text-center p-1" style={{ width: '8%' }}>Labor</th>}
+                  <th className="text-center p-1" style={{ width: '7%' }}>Unit</th>
+                  {showLaborCol && <th className="text-center p-1" style={{ width: '7%' }}>Labor</th>}
                   <th className="text-center p-1" style={{ width: '10%' }}>Price</th>
                   <th className="text-center p-1" style={{ width: '10%' }}>Total</th>
                 </tr>
