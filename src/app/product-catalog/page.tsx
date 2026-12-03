@@ -19,6 +19,7 @@ export default function ProductCatalogPage() {
     barcode: '', partNumber: '', oemPartNumber: '', brand: '', name: '',
     description: '', category: '', position: '', carMake: '', carModel: '',
     yearModel: '', costPrice: '', markupPercent: '50', sellingPrice: '', reorderPointQty: '0',
+    lengthCm: '', widthCm: '', heightCm: '', weightKg: '',
   });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -74,17 +75,18 @@ export default function ProductCatalogPage() {
     img.src = URL.createObjectURL(file);
   });
 
-  const savePhoto = async (partNumber: string, file: File) => {
+  const savePhoto = async (partNumber: string, file: File, slot = 1) => {
     if (!file.type.startsWith('image/')) return alert('Please choose an image file.');
     try {
       const [thumb, zoomImg] = await Promise.all([compress(file, 120, 12), compress(file, 480, 60)]);
       const part = partNumber.trim();
+      const key = `${part.toLowerCase()}-${slot}`;
       await fetch('/api/records', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ table: 'product_images', row: { id: part.toLowerCase(), partNumber: part, thumb, zoom: zoomImg, format: 'jpeg' } }),
+        body: JSON.stringify({ table: 'product_images', row: { id: key, partNumber: part, slot, thumb, zoom: zoomImg, format: 'jpeg' } }),
       });
-      setPhotos((prev) => ({ ...prev, [part.toLowerCase()]: thumb, [`${part.toLowerCase()}-zoom`]: zoomImg }));
+      setPhotos((prev) => ({ ...prev, [key]: thumb, [`${key}-zoom`]: zoomImg, [part.toLowerCase()]: prev[part.toLowerCase()] || thumb }));
     } catch (err: any) {
       alert(err?.message || 'Image could not be converted.');
     }
@@ -125,6 +127,10 @@ export default function ProductCatalogPage() {
       featured: !!form.featured,
       onSale: !!form.onSale,
       salePrice: form.onSale && form.salePrice ? parseFloat(form.salePrice) : undefined,
+      lengthCm: form.lengthCm ? parseFloat(form.lengthCm) : undefined,
+      widthCm: form.widthCm ? parseFloat(form.widthCm) : undefined,
+      heightCm: form.heightCm ? parseFloat(form.heightCm) : undefined,
+      weightKg: form.weightKg ? parseFloat(form.weightKg) : undefined,
     };
     const updated = products.map((p) => (p.id === data.id || String(p.partNumber || '').trim().toLowerCase() === data.partNumber.toLowerCase() ? data : p));
     const next = updated.some((p) => p.id === data.id) ? updated : [...updated, data];
@@ -323,7 +329,33 @@ export default function ProductCatalogPage() {
     if (confirm('Barcode generated. Print now on 4x6 thermal waybill sticker paper?')) printLabels(labels);
   };
 
-  const downloadSelected = async () => {
+  const downloadAll = async () => {
+    const res = await fetch('/api/records?table=products', { cache: 'no-store' });
+    const rows = await res.json().catch(() => []);
+    const list = Array.isArray(rows) ? rows : [];
+    if (!list.length) return alert('No products found.');
+    const XLSX = await import('xlsx');
+    const data = list.map((p: any) => ({
+      'Part Number': p.partNumber || p.part_number || '',
+      Name: p.name || '',
+      Barcode: p.barcode || '',
+      'OEM Part Number': p.oemPartNumber || '',
+      Brand: p.brand || '',
+      Description: p.description || '',
+      Category: p.category || '',
+      Position: p.position || '',
+      'Car Make': p.carMake || '',
+      'Car Model': p.carModel || '',
+      'Year Model': p.yearModel || '',
+      'Cost Price': p.costPrice || p.cost_price || '',
+      'Mark Up %': p.markupPercent || p.markup_percent || 50,
+      'Selling Price': p.sellingPrice || p.selling_price || '',
+    }));
+    const sheet = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, 'All Products');
+    XLSX.writeFile(wb, 'all-products.xlsx');
+  };
     const rows = products.filter((p) => selected.includes(p.id));
     if (!rows.length) return alert('Tick the products to download.');
     const XLSX = await import('xlsx');
@@ -374,6 +406,7 @@ export default function ProductCatalogPage() {
       <div className="bg-white rounded-xl shadow p-4 mb-4">
         <div className="flex gap-3 mb-3">
           <button onClick={downloadSelected} className="bg-gray-600 text-white px-4 py-2 rounded-lg text-sm">Download Selected</button>
+          <button onClick={downloadAll} className="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm">Download All Records</button>
           <label className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm cursor-pointer">
             Mass Upload (Excel/CSV)
             <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleExcel} />
@@ -422,7 +455,14 @@ export default function ProductCatalogPage() {
           <button type="button" tabIndex={-1} onClick={saveProduct} className="bg-blue-700 text-white px-4 py-1 rounded-lg">{editingId ? 'Update' : 'Add Product'}</button>
           <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> Featured</label>
           <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!form.onSale} onChange={(e) => setForm({ ...form, onSale: e.target.checked })} /> On Sale</label>
-          {form.onSale && <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Sale Price" value={form.salePrice || ''} onChange={(e) => setForm({ ...form, salePrice: e.target.value })} />}
+          <input type="number" step="0.01" className="border rounded px-2 py-1" placeholder="Length cm" value={form.lengthCm || ''} onChange={(e) => setForm({ ...form, lengthCm: e.target.value })} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1" placeholder="Width cm" value={form.widthCm || ''} onChange={(e) => setForm({ ...form, widthCm: e.target.value })} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1" placeholder="Height cm" value={form.heightCm || ''} onChange={(e) => setForm({ ...form, heightCm: e.target.value })} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1" placeholder="Weight kg" value={form.weightKg || ''} onChange={(e) => setForm({ ...form, weightKg: e.target.value })} />
+          <div className="flex gap-2 items-center text-sm">
+            <span>Photos:</span>
+            {[1, 2, 3].map((slot) => <label key={slot} className="px-2 py-1 border rounded cursor-pointer">{photos[`${form.partNumber.toLowerCase()}-${slot}`] ? `✓${slot}` : `+${slot}`}<input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f && form.partNumber) savePhoto(form.partNumber, f, slot); }} /></label>)}
+          </div>
           <datalist id="name-suggestions">{nameSuggestions.map((v) => <option key={v} value={v} />)}</datalist>
           <datalist id="make-suggestions">{makeSuggestions.map((v) => <option key={v} value={v} />)}</datalist>
           <datalist id="model-suggestions">{modelSuggestions.map((v) => <option key={v} value={v} />)}</datalist>

@@ -240,7 +240,93 @@ export default function EmployeeSalaryPage() {
     setEmployees((prev) => prev.filter((row) => row.id !== e.id));
   };
 
-  const downloadList = async () => {
+  const handleEmployeeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const XLSX = await import('xlsx');
+    const data = await file.arrayBuffer();
+    const wb = XLSX.read(data);
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    const b = branch || currentBranch() || 'unknown';
+    let saved = 0;
+    for (const row of rows as any[]) {
+      const emp = {
+        id: `${b}-${row.Name || row.name || Date.now()}`,
+        branch: b,
+        name: row.Name || row.name || '',
+        position: row.Position || row.position || '',
+        phone: row.Contact || row.phone || '',
+        email: row.Email || row.email || '',
+        address: row.Address || '',
+        birthdate: row.Birthdate || '',
+        started: row.Started || '',
+        rateType: row['Rate Type'] || row.rateType || 'daily',
+        dailyRate: Number(row['Daily Rate'] || row.dailyRate || 0),
+        payout: row.Payout || row.payout || 'weekly',
+        payoutType: row['Payout Type'] || row.payoutType || 'Cash',
+        accountNumber: row['Account No'] || row.accountNumber || '',
+        sssAmount: Number(row.SSS || 0),
+        philhealthAmount: Number(row.PhilHealth || 0),
+        pagibigAmount: Number(row.PAGIBIG || 0),
+      };
+      try {
+        await fetch('/api/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table: 'employee_profiles', row: emp }),
+        });
+        saved++;
+      } catch {}
+    }
+    alert(`Uploaded ${saved} of ${rows.length} employees.`);
+    e.target.value = '';
+  };
+    const b = branch || currentBranch() || '';
+    const [profilesRes, salariesRes] = await Promise.all([
+      fetch(`/api/records?table=employee_profiles&branch=${b}`, { cache: 'no-store' }),
+      fetch(`/api/records?table=employee_salaries&branch=${b}`, { cache: 'no-store' }),
+    ]);
+    const profiles = await profilesRes.json().catch(() => []);
+    const salaries = await salariesRes.json().catch(() => []);
+    const profileList = Array.isArray(profiles) ? profiles : [];
+    const salaryList = Array.isArray(salaries) ? salaries : [];
+    if (!profileList.length && !salaryList.length) return alert('No employee records found.');
+    const XLSX = await import('xlsx');
+    const wb = XLSX.utils.book_new();
+    if (profileList.length) {
+      const profileData = profileList.map((e: any) => ({
+        Name: e.name || '',
+        Position: e.position || '',
+        Contact: e.phone || e.contact || '',
+        Email: e.email || '',
+        Address: e.address || '',
+        Birthdate: e.birthdate || '',
+        Started: e.started || '',
+        'Rate Type': e.rateType || '',
+        'Daily Rate': e.dailyRate || '',
+        Payout: e.payout || '',
+        'Payout Type': e.payoutType || '',
+        'Account No': e.accountNumber || '',
+        SSS: e.sssAmount || '',
+        PhilHealth: e.philhealthAmount || '',
+        PAGIBIG: e.pagibigAmount || '',
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(profileData), 'Employees');
+    }
+    if (salaryList.length) {
+      const salaryData = salaryList.map((s: any) => ({
+        Employee: s.employeeName || s.name || '',
+        Period: s.periodDate || s.period_date || '',
+        'Basic Pay': s.basicPay || s.basic_pay || '',
+        'Total Payout': s.totalPayout || s.total_payout || s.net || '',
+        'Payout Type': s.payoutType || '',
+        'Account No': s.accountNumber || '',
+        'Ref No': s.refNo || s.referenceNo || '',
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salaryData), 'Salary History');
+    }
+    XLSX.writeFile(wb, `employees-and-salaries-${b}.xlsx`);
+  };
     const XLSX = await import('xlsx');
     const salaries = await fetch(`/api/records?table=employee_salaries&branch=${branch}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => []);
     const latest = new Map<string, any>();
@@ -323,6 +409,11 @@ export default function EmployeeSalaryPage() {
         </div>
       </div>
       <div className="text-xs text-gray-500 mb-4">{NAMES[branch] || branch}</div>
+      <button onClick={downloadAllEmployees} className="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm mb-4">Download All Employees & Salary History</button>
+      <label className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm mb-4 ml-2 cursor-pointer inline-block">
+        Mass Upload Employees
+        <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleEmployeeUpload} />
+      </label>
 
       <div className="bg-white rounded-xl shadow p-4 mb-4 flex flex-col gap-2">
         {employees.map((e) => (

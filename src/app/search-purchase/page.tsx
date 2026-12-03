@@ -103,6 +103,7 @@ export default function SearchPurchasePage() {
             brand: line.brand,
             qty: line.qty || line.quantity,
             netAmount: line.netPrice || line.price || line.costPrice,
+            totalAmount: Number(line.total || 0) || Number(line.qty || line.quantity || 0) * Number(line.netPrice || line.price || line.costPrice || 0),
           });
         }
       });
@@ -121,7 +122,61 @@ export default function SearchPurchasePage() {
     setBrand('');
   };
 
-  const downloadResults = async () => {
+  const downloadAll = async () => {
+    const branch = currentBranch() || '';
+    const res = await fetch(`/api/records?table=supplier_invoices&branch=${branch}`, { cache: 'no-store' });
+    const rows = await res.json().catch(() => []);
+    const list = Array.isArray(rows) ? rows : [];
+    if (!list.length) return alert('No supplier invoices found.');
+    const XLSX = await import('xlsx');
+    const data = list.map((inv: any) => ({
+      Date: inv.invoiceDate || inv.invoice_date || '',
+      'Invoice No': inv.invoiceNumber || inv.invoice_number || '',
+      Supplier: inv.supplierName || inv.supplier_name || '',
+      'Net Amount': Number(inv.netAmount || inv.net_amount || 0),
+      Total: Number(inv.grandTotal || inv.total || 0),
+      Status: inv.status || 'unpaid',
+      Branch: branch,
+    }));
+    const sheet = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, 'All Supplier Invoices');
+    XLSX.writeFile(wb, `supplier-invoices-${branch}.xlsx`);
+  };
+
+  const handleMassUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const XLSX = await import('xlsx');
+    const data = await file.arrayBuffer();
+    const wb = XLSX.read(data);
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    const branch = currentBranch() || 'unknown';
+    let saved = 0;
+    for (const row of rows as any[]) {
+      const invoice = {
+        id: `${branch}-${row['Invoice No'] || row.invoiceNumber || Date.now()}`,
+        branch,
+        invoiceDate: row.Date || row.invoiceDate || '',
+        invoiceNumber: row['Invoice No'] || row.invoiceNumber || '',
+        supplierName: row.Supplier || row.supplierName || '',
+        netAmount: Number(row['Net Amount'] || row.netAmount || 0),
+        grandTotal: Number(row.Total || row.grandTotal || 0),
+        status: row.Status || 'unpaid',
+        lines: [],
+      };
+      try {
+        await fetch('/api/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table: 'supplier_invoices', row: invoice }),
+        });
+        saved++;
+      } catch {}
+    }
+    alert(`Uploaded ${saved} of ${rows.length} supplier invoices.`);
+    e.target.value = '';
+  };
     if (!results.length) return alert('Search first.');
     const XLSX = await import('xlsx');
     const data = mode === 'product'
@@ -133,6 +188,7 @@ export default function SearchPurchasePage() {
           Brand: r.brand || '',
           Qty: r.qty || 0,
           'Net Amount': Number(r.netAmount || 0),
+          'Total Amount': Number(r.totalAmount || 0),
         }))
       : results.map((r) => ({
           Date: formatDate(r.invoiceDate),
@@ -303,6 +359,13 @@ export default function SearchPurchasePage() {
       </div>
 
       <div className="overflow-x-auto">
+      <div className="flex gap-2 mb-2">
+        <button onClick={downloadAll} className="bg-purple-600 text-white px-4 py-2 rounded-lg font-bold">Download All Records</button>
+        <label className="bg-green-600 text-white px-4 py-2 rounded-lg font-bold cursor-pointer">
+          Mass Upload
+          <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleMassUpload} />
+        </label>
+      </div>
       {searched && results.length > 0 && (
         <div className="flex justify-end mb-2">
           <button onClick={downloadResults} className="bg-green-700 text-white px-4 py-2 rounded-lg font-bold">Download</button>
@@ -350,6 +413,7 @@ export default function SearchPurchasePage() {
                 <th className="text-center p-2">Brand</th>
                 <th className="text-center p-2">Delivered Qty</th>
                 <th className="text-center p-2">Net Amount</th>
+                <th className="text-center p-2">Total Amount</th>
                 <th className="p-2"></th>
               </tr>
             </thead>
@@ -363,10 +427,11 @@ export default function SearchPurchasePage() {
                   <td className="p-2">{r.brand || '—'}</td>
                   <td className="p-2 text-center">{r.qty ?? '—'}</td>
                   <td className="p-2 text-center">{r.netAmount != null ? money(r.netAmount) : '—'}</td>
+                  <td className="p-2 text-center">{r.totalAmount != null ? money(r.totalAmount) : '—'}</td>
                   <td className="p-2 text-center"><button onClick={() => openInvoice(r.invoiceId)} className="text-blue-600 font-medium">View / Edit</button></td>
                 </tr>
               ))}
-              {results.length === 0 && <tr><td colSpan={8} className="p-4 text-center text-gray-400">No purchase items found</td></tr>}
+              {results.length === 0 && <tr><td colSpan={9} className="p-4 text-center text-gray-400">No purchase items found</td></tr>}
             </tbody>
           </table>
         </div>
