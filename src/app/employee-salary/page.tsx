@@ -282,6 +282,45 @@ export default function EmployeeSalaryPage() {
     e.target.value = '';
   };
 
+  const handleSalaryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const XLSX = await import('xlsx');
+    const data = await file.arrayBuffer();
+    const wb = XLSX.read(data);
+    const sheet = wb.SheetNames.includes('Salary History') ? wb.Sheets['Salary History'] : wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet);
+    const b = branch || currentBranch() || 'unknown';
+    let saved = 0;
+    for (const row of rows as any[]) {
+      const salary = {
+        id: `${b}-${row.Employee || row.employeeName}-${row.Period || row['Transaction No'] || Date.now()}`,
+        branch: b,
+        employeeName: row.Employee || row.employeeName || '',
+        period: row.Period || row.period || '',
+        toDate: row['To Date'] || '',
+        daysPresent: Number(row['Days Present'] || 0),
+        dailyRate: Number(row['Daily Rate'] || 0),
+        basic: Number(row['Basic Pay'] || 0),
+        net: Number(row['Total Payout'] || row.net || 0),
+        payoutType: row['Payout Type'] || '',
+        accountNumber: row['Account No'] || '',
+        referenceNo: row['Ref No'] || '',
+        transactionNo: row['Transaction No'] || '',
+      };
+      try {
+        await fetch('/api/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table: 'employee_salaries', row: salary }),
+        });
+        saved++;
+      } catch {}
+    }
+    alert(`Uploaded ${saved} of ${rows.length} salary records.`);
+    e.target.value = '';
+  };
+
   const downloadAllEmployees = async () => {
     const b = branch || currentBranch() || '';
     const [profilesRes, salariesRes] = await Promise.all([
@@ -318,12 +357,17 @@ export default function EmployeeSalaryPage() {
     if (salaryList.length) {
       const salaryData = salaryList.map((s: any) => ({
         Employee: s.employeeName || s.name || '',
-        Period: s.periodDate || s.period_date || '',
-        'Basic Pay': s.basicPay || s.basic_pay || '',
-        'Total Payout': s.totalPayout || s.total_payout || s.net || '',
+        Period: s.period || s.periodDate || s.period_date || s.fromDate || '',
+        'To Date': s.toDate || '',
+        'Days Present': s.daysPresent || s.days || '',
+        'Daily Rate': s.dailyRate || '',
+        'Basic Pay': s.basic || s.basicPay || s.basic_pay || '',
+        'Total Payout': s.net || s.totalPayout || s.total_payout || s.payoutAmount || 0,
         'Payout Type': s.payoutType || '',
         'Account No': s.accountNumber || '',
-        'Ref No': s.refNo || s.referenceNo || '',
+        'Ref No': s.referenceNo || s.refNo || '',
+        'Transaction No': s.transactionNo || '',
+        Branch: s.branch || b,
       }));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salaryData), 'Salary History');
     }
@@ -417,6 +461,10 @@ export default function EmployeeSalaryPage() {
       <label className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm mb-4 ml-2 cursor-pointer inline-block">
         Mass Upload Employees
         <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleEmployeeUpload} />
+      </label>
+      <label className="bg-orange-600 text-white px-4 py-2 rounded-lg text-sm mb-4 ml-2 cursor-pointer inline-block">
+        Mass Upload Salary History
+        <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleSalaryUpload} />
       </label>
 
       <div className="bg-white rounded-xl shadow p-4 mb-4 flex flex-col gap-2">
