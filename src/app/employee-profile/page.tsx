@@ -161,6 +161,25 @@ export default function EmployeeProfilePage() {
   const nextTxn = `${dayCode}-${String(history.filter((h) => String(h.transactionNo || '').startsWith(dayCode)).length + 1).padStart(2, '0')}`;
   const shownTxn = transactionNo || nextTxn;
 
+  const downloadHistory = async () => {
+    if (!history.length) return alert('No salary history to download.');
+    const XLSX = await import('xlsx');
+    const data = sortHistory(history).map((h: any) => ({
+      'Transaction No': h.transactionNo || '',
+      Dates: historyDate(h),
+      'From Date': h.fromDate || '',
+      'To Date': h.toDate || '',
+      'Payout Type': h.payoutType || '',
+      'Account No': h.accountNumber || '',
+      'Total Payout': Number(h.net || 0),
+      'Ref No': h.referenceNo || '',
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Salary History');
+    XLSX.writeFile(wb, `${employee.name}-salary-history.xlsx`);
+  };
+
   const confirmRelease = async () => {
     if (savingRef.current) return;
     savingRef.current = true;
@@ -385,7 +404,10 @@ export default function EmployeeProfilePage() {
               <div>Pag-IBIG Number: {employee.pagibigNo || '—'}</div>
             </div>
             <div className="mt-3 overflow-x-auto">
-              <div className="font-bold text-sm mb-1">Salary History</div>
+              <div className="flex items-center justify-between mb-1">
+                <div className="font-bold text-sm">Salary History</div>
+                <button onClick={downloadHistory} className="bg-purple-600 text-white px-2 py-1 rounded text-xs">Download</button>
+              </div>
               <table className="w-full text-sm table-fixed leading-tight">
                 <thead><tr className="bg-gray-100"><th className="px-1 py-0.5 text-left">Transaction</th><th className="px-1 py-0.5 text-left">Dates</th><th className="px-1 py-0.5 text-left">Payout</th><th className="px-1 py-0.5 text-right">Total</th><th className="px-1 py-0.5"></th></tr></thead>
                 <tbody>{sortHistory(history).map((h) => <tr key={h.id} className="border-t"><td className="px-1 py-0.5 font-bold">{h.transactionNo || '—'}</td><td className="px-1 py-0.5">{historyDate(h)}</td><td className="px-1 py-0.5">{h.payoutType || '—'}{h.payoutType && h.payoutType !== 'Cash' && h.accountNumber ? ` — ${h.accountNumber}` : ''}</td><td className="px-1 py-0.5 text-right">{money(h.net)}</td><td className="px-1 py-0.5 whitespace-nowrap"><button onClick={() => loadHistory(h)} className="text-blue-700">Edit / Load</button> <button onClick={() => deleteHistory(h)} className="text-red-600">X</button></td></tr>)}</tbody>
