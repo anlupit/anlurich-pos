@@ -16,6 +16,14 @@ export default function SearchInvoicePage() {
   const [monthTo, setMonthTo] = useState(`${yearNow}-12`);
   const [invoiceNo, setInvoiceNo] = useState('');
   const [customer, setCustomer] = useState('');
+  const [viewing, setViewing] = useState<any>(null);
+
+  const remove = async (sale: any) => {
+    if (!confirm(`Delete invoice ${sale.invoiceNo}?`)) return;
+    const table = sale.noInvoice ? 'no_invoices' : 'sales';
+    await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, id: sale.id, action: 'delete' }) });
+    setResults((prev) => prev.filter((s) => s.id !== sale.id));
+  };
 
   const handleSearch = async () => {
     const [pos, noInv] = await Promise.all([
@@ -176,6 +184,7 @@ export default function SearchInvoicePage() {
                 <th className="p-2">Customer</th>
                 <th className="p-2">Total</th>
                 <th className="p-2">Type</th>
+                <th className="p-2"></th>
               </tr>
             </thead>
             <tbody>
@@ -186,10 +195,47 @@ export default function SearchInvoicePage() {
                   <td className="p-2 text-center">{s.customerName || '—'}</td>
                   <td className="p-2 text-center">₱{Number(s.total || 0).toLocaleString()}</td>
                   <td className="p-2 text-center">{s.noInvoice ? 'No Invoice' : 'POS'}</td>
+                  <td className="p-2 text-center whitespace-nowrap">
+                    <button onClick={() => setViewing(JSON.parse(JSON.stringify(s)))} className="text-blue-700 font-bold mr-3">View / Edit</button>
+                    <button onClick={() => remove(s)} className="text-red-600 font-black">X</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {viewing && (
+        <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-4 w-full max-w-3xl max-h-[90vh] overflow-auto">
+            <div className="flex justify-between mb-3">
+              <h2 className="font-bold text-lg">Invoice {viewing.invoiceNo}</h2>
+              <button onClick={() => setViewing(null)} className="bg-gray-700 text-white px-3 py-1 rounded">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mb-3 text-sm">
+              <div>Customer: {viewing.customerName || '—'}</div>
+              <div>Contact: {viewing.customerPhone || '—'}</div>
+              <div>Plate: {viewing.plateNo || '—'}</div>
+              <div>Total: ₱{Number(viewing.total || 0).toLocaleString()}</div>
+            </div>
+            <table className="w-full text-sm">
+              <thead className="bg-gray-100">
+                <tr><th className="p-1">Part Number</th><th className="p-1">Description</th><th className="p-1">Brand</th><th className="p-1">Qty</th><th className="p-1">Price</th><th className="p-1">Total</th></tr>
+              </thead>
+              <tbody>
+                {(viewing.lines || viewing.items || []).map((l: any, i: number) => (
+                  <tr key={i} className="border-t">
+                    <td className="p-1">{l.partNumber}</td>
+                    <td className="p-1">{l.description}</td>
+                    <td className="p-1">{l.brand}</td>
+                    <td className="p-1 text-center">{l.qty}</td>
+                    <td className="p-1 text-right">₱{Number(l.price || 0).toLocaleString()}</td>
+                    <td className="p-1 text-right">₱{Number(l.total || 0).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
