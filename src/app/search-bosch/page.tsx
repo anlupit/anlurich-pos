@@ -77,18 +77,98 @@ export default function SearchBoschInvoicePage() {
   const download = async () => {
     if (!results.length) return alert('Search first.');
     const XLSX = await import('xlsx');
-    const data = results.map((r) => ({
-      Date: formatDate(r.date || r.invoiceDate || ''),
-      'Invoice No': r.invoiceNo || r.invoiceNumber || '',
-      Supplier: r.supplier || r.supplierName || '',
-      'Net of VAT': Number(r.netTotal || 0),
-      '12% VAT': Number(r.vatTotal || 0),
-      'Grand Total': Number(r.total || 0),
-    }));
+    const data: any[] = [];
+    results.forEach((r) => {
+      const lines = r.lines || [];
+      const base = {
+        Date: formatDate(r.date || r.invoiceDate || ''),
+        'Invoice No': r.invoiceNo || r.invoiceNumber || '',
+        Supplier: r.supplier || r.supplierName || '',
+        'Net of VAT': Number(r.netTotal || 0),
+        '12% VAT': Number(r.vatTotal || 0),
+        'Grand Total': Number(r.total || 0),
+      };
+      if (!lines.length) {
+        data.push({ ...base, 'Part Number': '', 'Product Name': '', Description: '', Qty: '', 'Net Amount': '' });
+      } else {
+        lines.forEach((l: any) => {
+          data.push({
+            ...base,
+            'Part Number': l.partNumber || '',
+            'Product Name': l.name || l.productName || '',
+            Description: l.description || '',
+            Qty: Number(l.qty || 0),
+            'Net Amount': Number(l.netAmount || l.price || 0),
+          });
+        });
+      }
+    });
     const sheet = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, 'Bosch Invoices');
-    XLSX.writeFile(wb, 'bosch-invoices.xlsx');
+    XLSX.utils.book_append_sheet(wb, sheet, 'Bosch Invoices with Parts');
+    XLSX.writeFile(wb, 'bosch-invoices-parts.xlsx');
+  };
+
+  const downloadAll = async () => {
+    const branch = currentBranch() || '';
+    const res = await fetch(`/api/records?table=bosch_invoices&branch=${branch}`, { cache: 'no-store' });
+    const rows = await res.json().catch(() => []);
+    const list = Array.isArray(rows) ? rows : [];
+    if (!list.length) return alert('No Bosch invoices found.');
+    const XLSX = await import('xlsx');
+    const data: any[] = [];
+    list.forEach((r: any) => {
+      const lines = r.lines || [];
+      const base = {
+        Date: r.date || r.invoiceDate || '',
+        'Invoice No': r.invoiceNo || r.invoiceNumber || '',
+        Supplier: r.supplier || r.supplierName || '',
+        'Net of VAT': Number(r.netTotal || 0),
+        '12% VAT': Number(r.vatTotal || 0),
+        'Grand Total': Number(r.total || 0),
+      };
+      if (!lines.length) {
+        data.push({ ...base, 'Part Number': '', 'Product Name': '', Description: '', Qty: '', 'Net Amount': '' });
+      } else {
+        lines.forEach((l: any) => {
+          data.push({ ...base, 'Part Number': l.partNumber || '', 'Product Name': l.name || '', Description: l.description || '', Qty: Number(l.qty || 0), 'Net Amount': Number(l.netAmount || l.price || 0) });
+        });
+      }
+    });
+    const sheet = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, 'All Bosch Invoices');
+    XLSX.writeFile(wb, `bosch-invoices-all-${branch}.xlsx`);
+  };
+
+  const handleMassUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const XLSX = await import('xlsx');
+    const data = await file.arrayBuffer();
+    const wb = XLSX.read(data);
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    const branch = currentBranch() || 'unknown';
+    let saved = 0;
+    for (const row of rows as any[]) {
+      const invoice = {
+        id: `${branch}-${row['Invoice No'] || Date.now()}`,
+        branch,
+        date: row.Date || '',
+        invoiceNo: row['Invoice No'] || '',
+        supplier: row.Supplier || '',
+        netTotal: Number(row['Net of VAT'] || 0),
+        vatTotal: Number(row['12% VAT'] || 0),
+        total: Number(row['Grand Total'] || 0),
+        lines: [],
+      };
+      try {
+        await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'bosch_invoices', row: invoice }) });
+        saved++;
+      } catch {}
+    }
+    alert(`Uploaded ${saved} of ${rows.length} Bosch invoices.`);
+    e.target.value = '';
   };
 
   return (
@@ -102,6 +182,11 @@ export default function SearchBoschInvoicePage() {
         <label className="text-sm">Invoice No.<input className="border rounded px-2 py-2 block" value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} /></label>
         <button onClick={search} className="bg-[#002366] text-white px-4 py-2 rounded-lg font-bold">Search</button>
         <button onClick={download} className="bg-green-700 text-white px-4 py-2 rounded-lg font-bold">Download</button>
+        <button onClick={downloadAll} className="bg-purple-600 text-white px-4 py-2 rounded-lg font-bold">Download All</button>
+        <label className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold cursor-pointer">
+          Mass Upload
+          <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleMassUpload} />
+        </label>
       </div>
       {searched && (
         <div className="bg-white rounded-xl shadow overflow-x-auto">

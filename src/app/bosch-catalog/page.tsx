@@ -83,6 +83,29 @@ export default function BoschCatalogPage() {
     XLSX.writeFile(wb, 'bosch-catalog-template.xlsx');
   };
 
+  const downloadAll = async () => {
+    if (!rows.length) return alert('No Bosch products to download.');
+    const XLSX = await import('xlsx');
+    const data = rows.map((r) => ({
+      'Bosch OEM No.': r.oemNo || '',
+      Barcode: r.barcode || '',
+      'Part Number': r.partNumber || '',
+      Name: r.name || '',
+      Category: r.category || '',
+      Description: r.description || '',
+      Cost: Number(r.costPrice || 0),
+      Selling: Number(r.sellingPrice || 0),
+      Qty: Number(r.qty || 0),
+      Featured: r.featured ? 'Yes' : '',
+      'On Sale': r.onSale ? 'Yes' : '',
+      'Sale Price': r.salePrice || '',
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Bosch Catalog');
+    XLSX.writeFile(wb, 'bosch-catalog-all.xlsx');
+  };
+
   const handleExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -173,6 +196,7 @@ export default function BoschCatalogPage() {
       </div>
       <div className="flex gap-2 mb-4">
         <button onClick={downloadTemplate} className="text-white px-5 py-2 rounded font-bold shadow" style={{ background: '#1d4ed8' }}>📥 Download Template</button>
+        <button onClick={downloadAll} className="text-white px-5 py-2 rounded font-bold shadow" style={{ background: '#7c3aed' }}>📥 Download All</button>
         <label className="text-white px-5 py-2 rounded cursor-pointer font-bold shadow" style={{ background: '#2563eb' }}>
           📤 Mass Upload Excel
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleExcel} />

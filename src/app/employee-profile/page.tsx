@@ -180,6 +180,41 @@ export default function EmployeeProfilePage() {
     XLSX.writeFile(wb, `${employee.name}-salary-history.xlsx`);
   };
 
+  const handleSalaryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const XLSX = await import('xlsx');
+    const data = await file.arrayBuffer();
+    const wb = XLSX.read(data);
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    const branch = (sessionStorage.getItem('anlurich-auth') || localStorage.getItem('anlurich-branch') || employee.branch || '').toLowerCase();
+    let saved = 0;
+    for (const row of rows as any[]) {
+      const salary = {
+        id: `${branch}-${employee.id}-${row['Transaction No'] || Date.now()}`,
+        branch,
+        employeeName: employee.name,
+        employeeId: employee.id,
+        transactionNo: row['Transaction No'] || '',
+        period: row.Dates || row.Period || '',
+        fromDate: row['From Date'] || '',
+        toDate: row['To Date'] || '',
+        payoutType: row['Payout Type'] || '',
+        accountNumber: row['Account No'] || '',
+        net: Number(row['Total Payout'] || 0),
+        referenceNo: row['Ref No'] || '',
+        released: true,
+      };
+      try {
+        await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'employee_salaries', row: salary }) });
+        saved++;
+      } catch {}
+    }
+    alert(`Uploaded ${saved} of ${rows.length} salary records.`);
+    e.target.value = '';
+    window.location.reload();
+  };
+
   const confirmRelease = async () => {
     if (savingRef.current) return;
     savingRef.current = true;
@@ -406,7 +441,13 @@ export default function EmployeeProfilePage() {
             <div className="mt-3 overflow-x-auto">
               <div className="flex items-center justify-between mb-1">
                 <div className="font-bold text-sm">Salary History</div>
-                <button onClick={downloadHistory} className="bg-purple-600 text-white px-2 py-1 rounded text-xs">Download</button>
+                <div className="flex gap-1">
+                  <button onClick={downloadHistory} className="bg-purple-600 text-white px-2 py-1 rounded text-xs">Download</button>
+                  <label className="bg-green-600 text-white px-2 py-1 rounded text-xs cursor-pointer">
+                    Mass Upload
+                    <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleSalaryUpload} />
+                  </label>
+                </div>
               </div>
               <table className="w-full text-sm table-fixed leading-tight">
                 <thead><tr className="bg-gray-100"><th className="px-1 py-0.5 text-left">Transaction</th><th className="px-1 py-0.5 text-left">Dates</th><th className="px-1 py-0.5 text-left">Payout</th><th className="px-1 py-0.5 text-right">Total</th><th className="px-1 py-0.5"></th></tr></thead>
