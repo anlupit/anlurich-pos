@@ -129,19 +129,40 @@ export default function SearchPurchasePage() {
     const list = Array.isArray(rows) ? rows : [];
     if (!list.length) return alert('No supplier invoices found.');
     const XLSX = await import('xlsx');
-    const data = list.map((inv: any) => ({
-      Date: inv.invoiceDate || inv.invoice_date || '',
-      'Invoice No': inv.invoiceNumber || inv.invoice_number || '',
-      Supplier: inv.supplierName || inv.supplier_name || '',
-      'Net Amount': Number(inv.netAmount || inv.net_amount || 0),
-      Total: Number(inv.grandTotal || inv.total || 0),
-      Status: inv.status || 'unpaid',
-      Branch: branch,
-    }));
+    const data: any[] = [];
+    list.forEach((inv: any) => {
+      const lines = inv.lines || [];
+      const d1 = Number(inv.discount1 || inv.d1 || 0);
+      const d2 = Number(inv.discount2 || inv.d2 || 0);
+      const d3 = Number(inv.discount3 || inv.d3 || 0);
+      if (!lines.length) {
+        data.push({ Date: inv.invoiceDate || '', 'Invoice No': inv.invoiceNumber || '', Supplier: inv.supplierName || '', Status: inv.status || 'unpaid', 'Part Number': '', Description: '', Brand: '', Qty: '', 'Gross Price': '', 'Discount 1 %': d1, 'Discount 2 %': d2, 'Discount 3 %': d3, 'Price After Discount': '', 'Line Total': '', 'Invoice Total': Number(inv.grandTotal || 0) });
+      } else {
+        lines.forEach((line: any) => {
+          data.push({
+            Date: inv.invoiceDate || inv.invoice_date || '',
+            'Invoice No': inv.invoiceNumber || inv.invoice_number || '',
+            Supplier: inv.supplierName || inv.supplier_name || '',
+            Status: inv.status || 'unpaid',
+            'Part Number': line.partNumber || '',
+            Description: line.description || '',
+            Brand: line.brand || '',
+            Qty: Number(line.qty || 0),
+            'Gross Price': Number(line.grossPrice || line.price || 0),
+            'Discount 1 %': d1,
+            'Discount 2 %': d2,
+            'Discount 3 %': d3,
+            'Price After Discount': Number(line.netPrice || line.price || 0),
+            'Line Total': Number(line.total || 0),
+            'Invoice Total': Number(inv.grandTotal || inv.total || 0),
+          });
+        });
+      }
+    });
     const sheet = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, 'All Supplier Invoices');
-    XLSX.writeFile(wb, `supplier-invoices-${branch}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, sheet, 'Invoices with Parts');
+    XLSX.writeFile(wb, `supplier-invoices-parts-${branch}.xlsx`);
   };
 
   const handleMassUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
