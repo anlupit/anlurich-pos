@@ -44,6 +44,21 @@ export async function POST(req: Request) {
   const row = await req.json();
   const id = String(row.id || Date.now());
   const data = { ...row, id, status: row.status || 'Pending' };
+  if (!data.mechanic) {
+    const sameDay = await pool.query(`SELECT data FROM bookings WHERE branch = $1 AND booking_date = $2`, [data.branch || '', data.date || '']);
+    const taken = sameDay.rows.map((r) => String(r.data?.mechanic || ''));
+    const count = (name: string) => taken.filter((n) => n === name).length;
+    if (String(data.service || '').toLowerCase().includes('aircon')) {
+      data.mechanic = 'Dennis';
+    } else {
+      const regular = ['Kero', 'Diones', 'Lark', 'Jeff'];
+      const free = regular.find((name) => count(name) === 0);
+      if (free) data.mechanic = free;
+      else if (count('Daniel') === 0) data.mechanic = 'Daniel';
+      else if (Math.min(...regular.map(count)) >= 2 && count('Rommel') === 0) data.mechanic = 'Rommel';
+      else data.mechanic = regular.sort((a, b) => count(a) - count(b))[0];
+    }
+  }
   await pool.query(
     `INSERT INTO bookings (id, branch, customer_name, phone, plate_no, booking_date, status, data, updated_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOW())

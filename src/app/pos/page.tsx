@@ -491,6 +491,62 @@ export default function POSPage() {
     setDiscount(String(use));
   };
 
+  const downloadAllSales = async () => {
+    const branch = currentBranch() || '';
+    const table = noInvoice ? 'no_invoices' : 'sales';
+    const res = await fetch(`/api/records?table=${table}&branch=${branch}`, { cache: 'no-store' });
+    const rows = await res.json().catch(() => []);
+    const list = Array.isArray(rows) ? rows : [];
+    if (!list.length) return alert('No records found.');
+    const XLSX = await import('xlsx');
+    const data = list.map((s: any) => ({
+      Date: s.date || s.dateTime || '',
+      'Invoice No': s.invoiceNo || '',
+      Customer: s.customerName || '',
+      Contact: s.customerPhone || '',
+      Total: Number(s.total || 0),
+      Branch: s.branch || branch,
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, noInvoice ? 'No Invoices' : 'Sales');
+    XLSX.writeFile(wb, `${noInvoice ? 'no-invoices' : 'sales'}-${branch}.xlsx`);
+  };
+
+  const handleSalesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const XLSX = await import('xlsx');
+    const data = await file.arrayBuffer();
+    const wb = XLSX.read(data);
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    const branch = currentBranch() || 'unknown';
+    const table = noInvoice ? 'no_invoices' : 'sales';
+    let saved = 0;
+    for (const row of rows as any[]) {
+      const sale = {
+        id: `${branch}-${row['Invoice No'] || row.invoiceNo || Date.now()}`,
+        branch,
+        date: row.Date || '',
+        invoiceNo: row['Invoice No'] || row.invoiceNo || '',
+        customerName: row.Customer || '',
+        customerPhone: row.Contact || '',
+        total: Number(row.Total || 0),
+        noInvoice: noInvoice || false,
+      };
+      try {
+        await fetch('/api/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table, row: sale }),
+        });
+        saved++;
+      } catch {}
+    }
+    alert(`Uploaded ${saved} of ${rows.length} records.`);
+    e.target.value = '';
+  };
+
   const handleSave = async () => {
     if (savingRef.current) return;
     if (!invoiceNo.trim()) return alert('Enter Invoice No.');
@@ -753,6 +809,13 @@ document.title = ' ';
 
       </div>
       <div className="text-xs text-gray-500 mb-1 print:hidden">AUTO PARTS INVENTORY SYSTEM (APIS)</div>
+      <div className="flex gap-2 mb-2 print:hidden">
+        <button onClick={downloadAllSales} className="bg-purple-600 text-white px-3 py-1 rounded text-sm">Download All {noInvoice ? 'No Invoice' : 'Sales'}</button>
+        <label className="bg-green-600 text-white px-3 py-1 rounded text-sm cursor-pointer">
+          Mass Upload
+          <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleSalesUpload} />
+        </label>
+      </div>
 
       <div className="bg-white rounded-xl shadow p-2 mb-2 grid grid-cols-1 md:grid-cols-12 gap-2 print:hidden">
         <div className="md:col-span-2">

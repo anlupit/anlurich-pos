@@ -30,7 +30,7 @@ function Card({ p, views }: { p: Product; views?: number }) {
   return (
     <a href={`/shop/${p.id}`} className="bg-white rounded-xl shadow p-3 text-left block relative">
       {views ? <span className="absolute top-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded">{views} viewed</span> : null}
-      <div className="h-24 bg-gray-100 rounded mb-2 flex items-center justify-center">{p.photo ? <img src={p.photo} alt="" className="h-full object-contain" /> : '🔧'}</div>
+      <div className="aspect-square bg-gray-100 rounded mb-2 flex items-center justify-center overflow-hidden">{p.photo ? <img src={p.photo} alt="" className="w-full h-full object-contain" /> : '🔧'}</div>
       <div className="text-sm font-bold line-clamp-2">{p.name || p.description || p.partNumber}</div>
       <div className="text-xs text-gray-500">{p.brand} · {p.partNumber}</div>
       <div className="text-orange-600 font-black mt-1">{p.onSale && p.salePrice ? money(p.salePrice) : money(priceOf(p))}</div>

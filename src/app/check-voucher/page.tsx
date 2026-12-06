@@ -287,7 +287,8 @@ export default function CheckVoucherPage() {
               </div>
             ))}
             <button onClick={addCheck} className="bg-gray-700 text-white px-4 py-2 rounded mr-2">Add Check</button>
-            <button onClick={recordPayment} className="bg-blue-700 text-white px-4 py-2 rounded">Record Payment</button>
+            <button onClick={recordPayment} className="bg-blue-700 text-white px-4 py-2 rounded mr-2">Record Payment</button>
+            <button onClick={() => { if (!chosen.length) return alert('Select invoices first'); setPrintVoucher({ voucherNo: voucherNo || nextVoucherNo(), branch, supplier: chosen[0]?.supplierName, invoices: chosen.map((i) => ({ no: i.invoiceNumber || i.invoiceNo, type: i.invoiceType, amount: i.grandTotal })), gross, netOfVat, vat, ewt, checkAmount, checks, date: new Date().toISOString() }); }} className="bg-green-600 text-white px-4 py-2 rounded">Print Preview</button>
             <div className="text-right font-bold mt-3">Total Checks Issued: {money(checksTotal)}</div>
           </div>
         </>
@@ -335,8 +336,10 @@ export default function CheckVoucherPage() {
           <div className="bg-white max-w-[148mm] mx-auto p-4">
             <div className="text-center">
               <img src="/logo.png" alt="Anlurich" className="h-16 mx-auto object-contain" />
-              <div className="font-bold">Auto Parts Inventory</div>
-              <div className="text-lg font-black mt-1">CHECK VOUCHER</div>
+              <div className="font-bold text-lg">ANLURICH OPC</div>
+              <div className="text-xs">Bosch Bldg. Sitio Muzon Brgy Puting Kahoy Silang Cavite 4118</div>
+              <div className="text-xs">TIN: 767-570-804-000</div>
+              <div className="text-lg font-black mt-2">CHECK VOUCHER</div>
             </div>
             <div className="flex justify-between text-sm mt-3">
               <div>Voucher No. {printVoucher.voucherNo}</div>
@@ -358,8 +361,18 @@ export default function CheckVoucherPage() {
               <div>1% EWT: {money(printVoucher.ewt)}</div>
               <div className="font-bold">Check Amount: {money(printVoucher.checkAmount)}</div>
             </div>
-            <div className="text-sm mt-2">
-              {(printVoucher.checks || []).map((c: any) => <div key={c.id}>{c.date} · {c.bank} · {c.no} · {money(c.amount)}</div>)}
+            <div className="text-sm mt-3">
+              <div className="font-bold mb-1">PAYMENT</div>
+              {(printVoucher.checks || []).map((c: any) => (
+                <div key={c.id} className="ml-2">
+                  <div>Bank: {c.bank}</div>
+                  <div>Check No.: {c.no}</div>
+                  <div>Amount: {money(c.amount)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="text-sm mt-6">
+              <div>Received copy by: _______________________________</div>
             </div>
             <div className="flex gap-2 mt-4 no-print">
               <button onClick={() => setPrintVoucher(null)} className="flex-1 bg-gray-500 text-white py-2 rounded">Close</button>

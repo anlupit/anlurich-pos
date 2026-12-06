@@ -108,7 +108,7 @@ export default function SearchInvoicePage() {
         customerName: row.Customer || row.customerName || '',
         customerPhone: row.Contact || '',
         plateNo: row['Plate No'] || '',
-        total: Number(row.Total || 0),
+        total: Number(row.Total || row['Invoice Total'] || row['Grand Total'] || row.Amount || row.Price || row['Total Amount'] || row.total || 0),
         noInvoice: String(row.Type || '').toLowerCase().includes('no'),
       };
       try {

@@ -24,9 +24,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-gray-50">
         <CloudSync />
         <AuthGuard />
-        <div className="flex min-h-screen">
+        <div className="page-shell flex min-h-screen">
           <Sidebar />
-          <main className="flex-1 min-w-0 overflow-x-auto overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' }}>{children}</main>
+          <main className="flex-1 overflow-x-auto overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' }}>{children}</main>
         </div>
       </body>
     </html>

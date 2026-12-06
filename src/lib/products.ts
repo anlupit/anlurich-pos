@@ -22,6 +22,10 @@ export type Product = {
   featured?: boolean;
   onSale?: boolean;
   salePrice?: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
+  weightKg?: number;
 };
 
 const defaultProducts: Product[] = [
@@ -33,6 +37,10 @@ const defaultProducts: Product[] = [
   { id: '6', barcode: '623456789', partNumber: 'BRK-003', brand: 'GTX', name: 'Brake Shoe', description: 'Rear brake shoe set', category: 'Brake System', position: 'Rear', yearModel: '2008-2015', costPrice: 620, sellingPrice: 980 },
 ];
 
+let productCache: Product[] | null = null;
+let productCacheTime = 0;
+const CACHE_MS = 10 * 60 * 1000; // 10 minutes
+
 export function loadProducts(): Product[] {
   if (typeof window === 'undefined') return defaultProducts;
   try {
@@ -42,6 +50,33 @@ export function loadProducts(): Product[] {
   } catch {
     return [];
   }
+}
+
+export async function loadProductsCached(): Promise<Product[]> {
+  const now = Date.now();
+  if (productCache && now - productCacheTime < CACHE_MS) return productCache;
+  const local = loadProducts();
+  if (local.length) {
+    productCache = local;
+    productCacheTime = now;
+    return local;
+  }
+  // Fallback: fetch from cloud only if local is empty
+  try {
+    const res = await fetch('/api/data?key=anlurich-products', { cache: 'no-store' });
+    if (res.ok) {
+      const rows = await res.json();
+      const value = rows?.[0]?.value;
+      const list = typeof value === 'string' ? JSON.parse(value) : (Array.isArray(value) ? value : []);
+      if (list.length) {
+        localStorage.setItem('anlurich-products', JSON.stringify(list));
+        productCache = list;
+        productCacheTime = now;
+        return list;
+      }
+    }
+  } catch {}
+  return local;
 }
 
 export async function saveProductCloud(product: Product) {
