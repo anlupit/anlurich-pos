@@ -88,6 +88,7 @@ export default function EmployeeProfilePage() {
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(false);
   const [editingId, setEditingId] = useState('');
+  const [manualTotal, setManualTotal] = useState<number | null>(null);
 
   useEffect(() => {
     const branch = (sessionStorage.getItem('anlurich-auth') || localStorage.getItem('anlurich-branch') || '').toLowerCase();
@@ -226,7 +227,8 @@ export default function EmployeeProfilePage() {
     const used = history.filter((h) => String(h.transactionNo || '').startsWith(dayCode)).length + 1;
     const txn = editingId ? (transactionNo || `${dayCode}-${String(used).padStart(2, '0')}`) : `${dayCode}-${String(used).padStart(2, '0')}`;
     const branch = (sessionStorage.getItem('anlurich-auth') || localStorage.getItem('anlurich-branch') || employee.branch || '').toLowerCase();
-    const row = { id: editingId || `${branch}-${employee.id}-${txn}`, transactionNo: txn, branch, employeeName: employee.name, period, fromDate, toDate, presentDates, halfDate, payoutType: employee.payoutType || '', accountNumber: employee.accountNumber || '', basic: base, daysPresent: worked, dailyRate: dayRate, net: payoutAmount, deductGov, advanceRequest: showAdvance ? advanceRequest : 0, cashAdvance: showCADeduct ? cashAdvance : 0, incentive: showIncentive ? incentive : 0, incentiveDetails, commission: showCommission ? commission : 0, commissionDetails, holidayPay: showHoliday ? holidayPay : 0, holidayDetails, overtime: showOvertime ? overtime : 0, undertime: showUndertime ? undertimeAmount : 0, personalCharge: showPersonal ? personalCharge : 0, personalDetails, notes: showNotes ? notes : '', referenceNo, released: true, date: new Date().toISOString().slice(0, 10) };
+    const finalTotal = manualTotal !== null ? manualTotal : payoutAmount;
+    const row = { id: editingId || `${branch}-${employee.id}-${txn}`, transactionNo: txn, branch, employeeName: employee.name, period, fromDate, toDate, presentDates, halfDate, payoutType: employee.payoutType || '', accountNumber: employee.accountNumber || '', basic: base, daysPresent: worked, dailyRate: dayRate, net: finalTotal, deductGov, advanceRequest: showAdvance ? advanceRequest : 0, cashAdvance: showCADeduct ? cashAdvance : 0, incentive: showIncentive ? incentive : 0, incentiveDetails, commission: showCommission ? commission : 0, commissionDetails, holidayPay: showHoliday ? holidayPay : 0, holidayDetails, overtime: showOvertime ? overtime : 0, undertime: showUndertime ? undertimeAmount : 0, personalCharge: showPersonal ? personalCharge : 0, personalDetails, notes: showNotes ? notes : '', referenceNo, released: true, date: new Date().toISOString().slice(0, 10) };
     await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'employee_salaries', row }) });
     const profile = { ...employee, branch, cashAdvanceTotal: cashAdvanceBalance };
     await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'employee_profiles', row: profile }) });
@@ -259,6 +261,7 @@ export default function EmployeeProfilePage() {
     setShowUndertime(false);
     setShowPersonal(false);
     setEditingId('');
+    setManualTotal(null);
     setReleasing(false);
     savingRef.current = false;
     alert('Salary saved and released. Form cleared for a new record.');
@@ -339,6 +342,7 @@ export default function EmployeeProfilePage() {
     setShowNotes(Boolean(h.notes));
     setReferenceNo(h.referenceNo || '');
     setTransactionNo(h.transactionNo || '');
+    setManualTotal(Number(h.net || 0) || null);
   };
 
   const requestAdvance = async () => {
@@ -526,7 +530,20 @@ export default function EmployeeProfilePage() {
               {showPersonal && <div className="flex justify-between text-red-600 font-bold"><span>Personal Charge {personalDetails}</span><span>{money(personalCharge)}</span></div>}
               <div className="flex justify-between items-end pt-3">
                 <div className="text-xs"><span className="font-bold">Cash Advance Balance</span><br/><b>{money(cashAdvanceBalance)}</b>{showNotes && notes && <div className="mt-2"><span className="font-bold">Notes:</span> {notes}</div>}</div>
-                <div className="text-right"><div className="text-sm">Total Payout</div><div className="text-4xl font-black border-b-4 border-double">{money(payoutAmount)}</div></div>
+                <div className="text-right">
+                  <div className="text-sm">Total Payout</div>
+                  {editingId ? (
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={manualTotal ?? payoutAmount}
+                      onChange={(e) => setManualTotal(Number(e.target.value) || 0)}
+                      className="text-4xl font-black border-b-4 border-double text-right w-40 bg-yellow-50"
+                    />
+                  ) : (
+                    <div className="text-4xl font-black border-b-4 border-double">{money(payoutAmount)}</div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

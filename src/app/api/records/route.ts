@@ -373,7 +373,7 @@ export async function POST(req: Request) {
     const row = body.row || body;
     const physical = tableFor(table, row.branch || body.branch);
     if (SPLIT.includes(table) && physical === table) return NextResponse.json({ ok: false, error: 'Branch is required. Login to a branch first.' }, { status: 400 });
-    if (body.deleteId || body.deleteInvoiceNo) {
+    if (body.deleteId || body.deleteInvoiceNo || body.action === 'delete' || body.id) {
       const branch = String(body.branch || '').toLowerCase();
       const targets = new Set<string>();
       if (SPLIT.includes(table) && BRANCHES.includes(branch)) {
@@ -384,12 +384,12 @@ export async function POST(req: Request) {
       } else {
         targets.add(physical);
       }
-      const id = body.deleteId ? String(body.deleteId) : '';
+      const id = body.deleteId || (body.action === 'delete' ? body.id : body.id) || '';
       const invoiceNo = body.deleteInvoiceNo ? String(body.deleteInvoiceNo) : '';
       let deleted = 0;
       for (const t of targets) {
         if (id) {
-          const r = await pool.query(`DELETE FROM ${t} WHERE id = $1`, [id]);
+          const r = await pool.query(`DELETE FROM ${t} WHERE id = $1`, [String(id)]);
           deleted += r.rowCount || 0;
         }
         if (!deleted && invoiceNo) {

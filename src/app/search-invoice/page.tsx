@@ -21,7 +21,8 @@ export default function SearchInvoicePage() {
   const remove = async (sale: any) => {
     if (!confirm(`Delete invoice ${sale.invoiceNo}?`)) return;
     const table = sale.noInvoice ? 'no_invoices' : 'sales';
-    await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, id: sale.id, action: 'delete' }) });
+    const branch = sale.branch || currentBranch() || '';
+    await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, deleteId: sale.id, branch }) });
     setResults((prev) => prev.filter((s) => s.id !== sale.id));
   };
 
