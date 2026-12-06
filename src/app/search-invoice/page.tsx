@@ -209,33 +209,82 @@ export default function SearchInvoicePage() {
       {viewing && (
         <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4">
           <div className="bg-white rounded-xl p-4 w-full max-w-3xl max-h-[90vh] overflow-auto">
-            <div className="flex justify-between mb-3">
-              <h2 className="font-bold text-lg">Invoice {viewing.invoiceNo}</h2>
+            <div className="flex justify-between mb-3 items-center">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-lg">Invoice</span>
+                <input className="border rounded px-2 py-1 font-bold text-lg w-40" value={viewing.invoiceNo || ''} onChange={(e) => setViewing({ ...viewing, invoiceNo: e.target.value })} />
+              </div>
               <button onClick={() => setViewing(null)} className="bg-gray-700 text-white px-3 py-1 rounded">Close</button>
             </div>
             <div className="grid grid-cols-2 gap-2 mb-3 text-sm">
-              <div>Customer: {viewing.customerName || '—'}</div>
-              <div>Contact: {viewing.customerPhone || '—'}</div>
-              <div>Plate: {viewing.plateNo || '—'}</div>
-              <div>Total: ₱{Number(viewing.total || 0).toLocaleString()}</div>
+              <label className="flex flex-col">Customer
+                <input className="border rounded px-2 py-1" value={viewing.customerName || ''} onChange={(e) => setViewing({ ...viewing, customerName: e.target.value })} />
+              </label>
+              <label className="flex flex-col">Contact
+                <input className="border rounded px-2 py-1" value={viewing.customerPhone || ''} onChange={(e) => setViewing({ ...viewing, customerPhone: e.target.value })} />
+              </label>
+              <label className="flex flex-col">Plate
+                <input className="border rounded px-2 py-1" value={viewing.plateNo || ''} onChange={(e) => setViewing({ ...viewing, plateNo: e.target.value })} />
+              </label>
+              <label className="flex flex-col">Total
+                <input type="number" step="0.01" className="border rounded px-2 py-1" value={viewing.total || 0} onChange={(e) => setViewing({ ...viewing, total: Number(e.target.value) || 0 })} />
+              </label>
             </div>
-            <table className="w-full text-sm">
+            <table className="w-full text-sm mb-3">
               <thead className="bg-gray-100">
                 <tr><th className="p-1">Part Number</th><th className="p-1">Description</th><th className="p-1">Brand</th><th className="p-1">Qty</th><th className="p-1">Price</th><th className="p-1">Total</th></tr>
               </thead>
               <tbody>
                 {(viewing.lines || viewing.items || []).map((l: any, i: number) => (
                   <tr key={i} className="border-t">
-                    <td className="p-1">{l.partNumber}</td>
-                    <td className="p-1">{l.description}</td>
-                    <td className="p-1">{l.brand}</td>
-                    <td className="p-1 text-center">{l.qty}</td>
-                    <td className="p-1 text-right">₱{Number(l.price || 0).toLocaleString()}</td>
-                    <td className="p-1 text-right">₱{Number(l.total || 0).toLocaleString()}</td>
+                    <td className="p-1"><input className="border rounded px-1 py-0.5 w-full" value={l.partNumber || ''} onChange={(e) => {
+                      const lines = [...(viewing.lines || viewing.items || [])];
+                      lines[i] = { ...lines[i], partNumber: e.target.value };
+                      setViewing({ ...viewing, lines, items: lines });
+                    }} /></td>
+                    <td className="p-1"><input className="border rounded px-1 py-0.5 w-full" value={l.description || ''} onChange={(e) => {
+                      const lines = [...(viewing.lines || viewing.items || [])];
+                      lines[i] = { ...lines[i], description: e.target.value };
+                      setViewing({ ...viewing, lines, items: lines });
+                    }} /></td>
+                    <td className="p-1"><input className="border rounded px-1 py-0.5 w-full" value={l.brand || ''} onChange={(e) => {
+                      const lines = [...(viewing.lines || viewing.items || [])];
+                      lines[i] = { ...lines[i], brand: e.target.value };
+                      setViewing({ ...viewing, lines, items: lines });
+                    }} /></td>
+                    <td className="p-1"><input type="number" className="border rounded px-1 py-0.5 w-16 text-center" value={l.qty || 0} onChange={(e) => {
+                      const lines = [...(viewing.lines || viewing.items || [])];
+                      const qty = Number(e.target.value) || 0;
+                      lines[i] = { ...lines[i], qty, total: qty * Number(lines[i].price || 0) };
+                      setViewing({ ...viewing, lines, items: lines });
+                    }} /></td>
+                    <td className="p-1"><input type="number" step="0.01" className="border rounded px-1 py-0.5 w-24 text-right" value={l.price || 0} onChange={(e) => {
+                      const lines = [...(viewing.lines || viewing.items || [])];
+                      const price = Number(e.target.value) || 0;
+                      lines[i] = { ...lines[i], price, total: Number(lines[i].qty || 0) * price };
+                      setViewing({ ...viewing, lines, items: lines });
+                    }} /></td>
+                    <td className="p-1 text-right">₱{Number(l.total || (Number(l.qty || 0) * Number(l.price || 0)) || 0).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            <div className="flex gap-2 justify-end">
+              <button onClick={async () => {
+                const table = viewing.noInvoice ? 'no_invoices' : 'sales';
+                const branch = viewing.branch || currentBranch() || '';
+                const res = await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, row: viewing, branch }) });
+                const result = await res.json().catch(() => ({}));
+                if (res.ok && result.ok !== false) {
+                  alert('Changes saved.');
+                  setResults((prev) => prev.map((s) => s.id === viewing.id ? viewing : s));
+                  setViewing(null);
+                } else {
+                  alert('Save failed. Try again.');
+                }
+              }} className="bg-blue-700 text-white px-4 py-2 rounded">Save Changes</button>
+              <button onClick={() => setViewing(null)} className="border px-4 py-2 rounded">Cancel</button>
+            </div>
           </div>
         </div>
       )}
