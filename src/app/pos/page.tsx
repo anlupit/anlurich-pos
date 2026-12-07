@@ -864,6 +864,15 @@ document.title = ' ';
         <div className="md:col-span-2">
           <label className="block text-[18px] font-medium mb-1">Invoice No.</label>
           <input className="w-full border rounded px-3 py-2 text-[18px]" placeholder="Type invoice no." value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} readOnly={noInvoice} />
+          {bosch && (
+            <div className="mt-2">
+              <label className="block text-[16px] font-medium mb-1">Invoice Type</label>
+              <select className="w-full border rounded px-3 py-2 text-[16px]" value={invoiceType} onChange={(e) => setInvoiceType(e.target.value)}>
+                <option value="Sales Invoice">Sales Invoice</option>
+                <option value="DR">DR Invoice</option>
+              </select>
+            </div>
+          )}
           {!noInvoice && !bosch && (
             <div className="mt-2">
               <label className="block text-sm font-medium mb-1">Invoice Type</label>

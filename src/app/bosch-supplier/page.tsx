@@ -185,6 +185,55 @@ export default function BoschSupplierInvoicePage() {
           )}
         </div>
         <input className="border rounded px-3 py-2" placeholder="Invoice number" value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} />
+        <label className="bg-green-700 text-white px-4 py-2 rounded-lg cursor-pointer">
+          Mass Upload
+          <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const XLSX = await import('xlsx');
+            const data = await file.arrayBuffer();
+            const wb = XLSX.read(data);
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]) as any[];
+            if (!rows.length) return alert('Empty file');
+            const groups: Record<string, any> = {};
+            rows.forEach((r) => {
+              const invNo = String(r.Invoice_no || r.invoice_no || '').trim();
+              if (!invNo) return;
+              if (!groups[invNo]) {
+                groups[invNo] = {
+                  id: Date.now().toString() + invNo,
+                  branch: 'anlurich',
+                  supplier: String(r.Supplier_Name || r.supplier_name || 'ROBERT BOSCH INC.').trim(),
+                  invoiceNo: invNo,
+                  date: String(r.Date || r.date || '').trim(),
+                  invoiceType: String(r.Invoice_type || r.invoice_type || 'Sales Invoice').trim(),
+                  lines: [],
+                  total: Number(r.Total_Invoice_amount || r.total || 0),
+                  createdAt: new Date().toISOString(),
+                };
+              }
+              groups[invNo].lines.push({
+                id: Date.now().toString() + Math.random(),
+                partNumber: String(r.part_number || r.partNumber || '').trim(),
+                description: String(r.description || '').trim(),
+                qty: Number(r.qty || 0),
+                unit: String(r.unit || 'PCS').trim(),
+                price: Number(r.unit_price || r.price || 0),
+                total: Number(r.line_total || 0),
+              });
+            });
+            const invoices = Object.values(groups);
+            let saved = 0;
+            for (const inv of invoices) {
+              try {
+                await saveBoschInvoice(inv);
+                saved++;
+              } catch {}
+            }
+            alert(`Uploaded ${saved} of ${invoices.length} Bosch invoices.`);
+            e.target.value = '';
+          }} />
+        </label>
         <input type="date" className="border rounded px-3 py-2" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
       <div className="bg-white rounded-xl shadow overflow-x-auto mb-4">
