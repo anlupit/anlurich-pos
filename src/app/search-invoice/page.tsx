@@ -12,14 +12,16 @@ export default function SearchInvoicePage() {
   const [results, setResults] = useState<any[]>([]);
   const [searched, setSearched] = useState(false);
   const yearNow = new Date().getFullYear();
-  const [monthFrom, setMonthFrom] = useState(`${yearNow}-01`);
-  const [monthTo, setMonthTo] = useState(`${yearNow}-12`);
+  const today = new Date().toISOString().slice(0, 10);
+  const [dateFrom, setDateFrom] = useState(`${yearNow}-01-01`);
+  const [dateTo, setDateTo] = useState(today);
   const [invoiceNo, setInvoiceNo] = useState('');
   const [customer, setCustomer] = useState('');
   const [viewing, setViewing] = useState<any>(null);
   const [showDownload, setShowDownload] = useState(false);
-  const [downloadMonth, setDownloadMonth] = useState(`${yearNow}-${String(new Date().getMonth() + 1).padStart(2, '0')}`);
   const [downloadAllRecords, setDownloadAllRecords] = useState(false);
+  const [dlDateFrom, setDlDateFrom] = useState(`${yearNow}-01-01`);
+  const [dlDateTo, setDlDateTo] = useState(today);
 
   const getType = (s: any) => {
     if (s.noInvoice) return 'No Invoice';
@@ -46,12 +48,17 @@ export default function SearchInvoicePage() {
     ]);
     const fresh = [...pos, ...noInv, ...(Array.isArray(bosch) ? bosch : [])];
     const filtered = fresh.filter((s: any) => {
-      const saleMonth = String(s.date || s.dateTime || '').slice(0, 7);
-      if (monthFrom && saleMonth && saleMonth < monthFrom) return false;
-      if (monthTo && saleMonth && saleMonth > monthTo) return false;
+      const saleDate = String(s.date || s.dateTime || '').slice(0, 10);
+      if (dateFrom && saleDate && saleDate < dateFrom) return false;
+      if (dateTo && saleDate && saleDate > dateTo) return false;
       if (invoiceNo && !String(s.invoiceNo || '').toLowerCase().includes(invoiceNo.toLowerCase())) return false;
       if (customer && !String(s.customerName || '').toLowerCase().includes(customer.toLowerCase())) return false;
       return true;
+    });
+    filtered.sort((a: any, b: any) => {
+      const da = String(a.date || a.dateTime || '');
+      const db = String(b.date || b.dateTime || '');
+      return db.localeCompare(da);
     });
     setResults(filtered);
     setSearched(true);
@@ -79,7 +86,7 @@ export default function SearchInvoicePage() {
         Customer: s.customerName || '',
         Contact: s.customerPhone || '',
         'Plate No': s.plateNo || '',
-        Type: getType(s),
+        'Invoice Type': getType(s),
         Branch: s.branch || branch,
         'Invoice Total': Number(s.total || 0),
       };
@@ -167,12 +174,12 @@ export default function SearchInvoicePage() {
       <h1 className="text-xl font-bold mb-4">Search Invoices</h1>
       <div className="bg-white rounded-xl shadow p-4 mb-4 flex flex-wrap gap-2 items-end">
         <div>
-          <div className="text-xs mb-1">Month From</div>
-          <input type="month" value={monthFrom} onChange={(e) => setMonthFrom(e.target.value)} className="border rounded px-2 py-1" />
+          <div className="text-xs mb-1">Date From</div>
+          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="border rounded px-2 py-1" />
         </div>
         <div>
-          <div className="text-xs mb-1">Month To</div>
-          <input type="month" value={monthTo} onChange={(e) => setMonthTo(e.target.value)} className="border rounded px-2 py-1" />
+          <div className="text-xs mb-1">Date To</div>
+          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="border rounded px-2 py-1" />
         </div>
         <div>
           <div className="text-xs mb-1">Invoice No</div>
@@ -199,7 +206,7 @@ export default function SearchInvoicePage() {
                 <th className="p-2">Invoice No</th>
                 <th className="p-2">Customer</th>
                 <th className="p-2">Total</th>
-                <th className="p-2">Type</th>
+                <th className="p-2">Invoice Type</th>
                 <th className="p-2"></th>
               </tr>
             </thead>
@@ -312,9 +319,15 @@ export default function SearchInvoicePage() {
               All Records
             </label>
             {!downloadAllRecords && (
-              <div className="mb-4">
-                <div className="text-sm mb-1">Select Month</div>
-                <input type="month" value={downloadMonth} onChange={(e) => setDownloadMonth(e.target.value)} className="border rounded px-2 py-1 w-full" />
+              <div className="mb-4 space-y-2">
+                <div>
+                  <div className="text-sm mb-1">Date From</div>
+                  <input type="date" value={dlDateFrom} onChange={(e) => setDlDateFrom(e.target.value)} className="border rounded px-2 py-1 w-full" />
+                </div>
+                <div>
+                  <div className="text-sm mb-1">Date To</div>
+                  <input type="date" value={dlDateTo} onChange={(e) => setDlDateTo(e.target.value)} className="border rounded px-2 py-1 w-full" />
+                </div>
               </div>
             )}
             <div className="flex gap-2 justify-end">
@@ -324,24 +337,57 @@ export default function SearchInvoicePage() {
                 if (downloadAllRecords) {
                   await downloadAll();
                 } else {
-                  // Filter results by selected month then download
-                  const month = downloadMonth;
-                  const filtered = results.filter((s: any) => String(s.date || s.dateTime || '').slice(0, 7) === month);
-                  if (!filtered.length) return alert('No records for the selected month.');
+                  const branch = currentBranch() || '';
+                  const [salesRes, noInvRes, boschRes] = await Promise.all([
+                    fetch(`/api/records?table=sales&branch=${branch}`, { cache: 'no-store' }),
+                    fetch(`/api/records?table=no_invoices&branch=${branch}`, { cache: 'no-store' }),
+                    fetch(`/api/records?table=bosch_sales&branch=${branch}`, { cache: 'no-store' }),
+                  ]);
+                  const sales = await salesRes.json().catch(() => []);
+                  const noInvoices = await noInvRes.json().catch(() => []);
+                  const bosch = await boschRes.json().catch(() => []);
+                  const all = [...(Array.isArray(sales) ? sales : []), ...(Array.isArray(noInvoices) ? noInvoices : []), ...(Array.isArray(bosch) ? bosch : [])];
+                  const filtered = all.filter((s: any) => {
+                    const d = String(s.date || s.dateTime || '').slice(0, 10);
+                    if (dlDateFrom && d && d < dlDateFrom) return false;
+                    if (dlDateTo && d && d > dlDateTo) return false;
+                    return true;
+                  });
+                  if (!filtered.length) return alert('No records for the selected date range.');
                   const XLSX = await import('xlsx');
-                  const data = filtered.map((s: any) => ({
-                    Date: s.date || s.dateTime || '',
-                    'Invoice No': s.invoiceNo || '',
-                    Customer: s.customerName || '',
-                    Contact: s.customerPhone || '',
-                    'Plate No': s.plateNo || '',
-                    Type: getType(s),
-                    Total: Number(s.total || 0),
-                  }));
+                  const data: any[] = [];
+                  filtered.forEach((s: any) => {
+                    const lines = s.lines || s.items || [];
+                    const base = {
+                      Date: s.date || s.dateTime || '',
+                      'Invoice No': s.invoiceNo || '',
+                      Customer: s.customerName || '',
+                      Contact: s.customerPhone || '',
+                      'Plate No': s.plateNo || '',
+                      'Invoice Type': getType(s),
+                      Branch: s.branch || branch,
+                      'Invoice Total': Number(s.total || 0),
+                    };
+                    if (!lines.length) {
+                      data.push({ ...base, 'Part Number': '', Description: '', Brand: '', Qty: '', Price: '', 'Line Total': '' });
+                    } else {
+                      lines.forEach((line: any) => {
+                        data.push({
+                          ...base,
+                          'Part Number': line.partNumber || '',
+                          Description: line.description || '',
+                          Brand: line.brand || '',
+                          Qty: Number(line.qty || 0),
+                          Price: Number(line.price || 0),
+                          'Line Total': Number(line.total || (Number(line.qty || 0) * Number(line.price || 0))),
+                        });
+                      });
+                    }
+                  });
                   const ws = XLSX.utils.json_to_sheet(data);
                   const wb = XLSX.utils.book_new();
-                  XLSX.utils.book_append_sheet(wb, ws, 'Sales');
-                  XLSX.writeFile(wb, `sales-${month}.xlsx`);
+                  XLSX.utils.book_append_sheet(wb, ws, 'Sales with Parts');
+                  XLSX.writeFile(wb, `sales-${dlDateFrom}-to-${dlDateTo}.xlsx`);
                 }
               }} className="bg-green-700 text-white px-4 py-2 rounded">Download</button>
             </div>
