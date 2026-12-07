@@ -185,6 +185,43 @@ export default function BoschSupplierInvoicePage() {
           )}
         </div>
         <input className="border rounded px-3 py-2" placeholder="Invoice number" value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} />
+        <button type="button" onClick={async () => {
+          const branch = currentBranch() || 'anlurich';
+          const res = await fetch(`/api/records?table=bosch_invoices&branch=${branch}`, { cache: 'no-store' });
+          const rows = await res.json().catch(() => []);
+          const list = Array.isArray(rows) ? rows : [];
+          if (!list.length) return alert('No Bosch supplier invoices found.');
+          const headers = ['Date','Invoice No','Supplier','Invoice Type','Invoice Total','Part Number','Description','Qty','Unit','Price','Line Total'];
+          const lines: string[] = [headers.join(',')];
+          const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+          list.forEach((inv: any) => {
+            const items = inv.lines || [];
+            const base = [inv.date || '', inv.invoiceNo || '', inv.supplier || '', inv.invoiceType || '', Number(inv.total || 0)];
+            if (!items.length) {
+              lines.push([...base, '', '', '', '', '', ''].map(esc).join(','));
+            } else {
+              items.forEach((l: any) => {
+                lines.push([
+                  ...base,
+                  l.partNumber || '',
+                  l.description || '',
+                  Number(l.qty || 0),
+                  l.unit || '',
+                  Number(l.price || 0),
+                  Number(l.total || (Number(l.qty || 0) * Number(l.price || 0))),
+                ].map(esc).join(','));
+              });
+            }
+          });
+          const csv = lines.join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bosch-supplier-invoices-${branch}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        }} className="bg-purple-700 text-white px-4 py-2 rounded-lg">Download CSV</button>
         <label className="bg-green-700 text-white px-4 py-2 rounded-lg cursor-pointer">
           Mass Upload
           <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={async (e) => {
