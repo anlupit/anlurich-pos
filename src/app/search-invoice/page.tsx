@@ -17,6 +17,17 @@ export default function SearchInvoicePage() {
   const [invoiceNo, setInvoiceNo] = useState('');
   const [customer, setCustomer] = useState('');
   const [viewing, setViewing] = useState<any>(null);
+  const [showDownload, setShowDownload] = useState(false);
+  const [downloadMonth, setDownloadMonth] = useState(`${yearNow}-${String(new Date().getMonth() + 1).padStart(2, '0')}`);
+  const [downloadAllRecords, setDownloadAllRecords] = useState(false);
+
+  const getType = (s: any) => {
+    if (s.noInvoice) return 'No Invoice';
+    if (s.source === 'bosch' || s.bosch) {
+      return s.invoiceType === 'DR' ? 'Bosch DR Invoice' : 'Bosch Sales Invoice';
+    }
+    return s.invoiceType === 'DR' ? 'DR Invoice' : 'Sales Invoice';
+  };
 
   const remove = async (sale: any) => {
     if (!confirm(`Delete invoice ${sale.invoiceNo}?`)) return;
@@ -27,11 +38,13 @@ export default function SearchInvoicePage() {
   };
 
   const handleSearch = async () => {
-    const [pos, noInv] = await Promise.all([
+    const branch = currentBranch() || '';
+    const [pos, noInv, bosch] = await Promise.all([
       loadSalesCloud().catch(() => []),
       loadNoInvoicesCloud().catch(() => []),
+      fetch(`/api/records?table=bosch_sales&branch=${branch}`, { cache: 'no-store' }).then(r => r.json()).catch(() => []),
     ]);
-    const fresh = [...pos, ...noInv];
+    const fresh = [...pos, ...noInv, ...(Array.isArray(bosch) ? bosch : [])];
     const filtered = fresh.filter((s: any) => {
       const saleMonth = String(s.date || s.dateTime || '').slice(0, 7);
       if (monthFrom && saleMonth && saleMonth < monthFrom) return false;
@@ -46,13 +59,15 @@ export default function SearchInvoicePage() {
 
   const downloadAll = async () => {
     const branch = currentBranch() || '';
-    const [salesRes, noInvRes] = await Promise.all([
+    const [salesRes, noInvRes, boschRes] = await Promise.all([
       fetch(`/api/records?table=sales&branch=${branch}`, { cache: 'no-store' }),
       fetch(`/api/records?table=no_invoices&branch=${branch}`, { cache: 'no-store' }),
+      fetch(`/api/records?table=bosch_sales&branch=${branch}`, { cache: 'no-store' }),
     ]);
     const sales = await salesRes.json().catch(() => []);
     const noInvoices = await noInvRes.json().catch(() => []);
-    const list = [...(Array.isArray(sales) ? sales : []), ...(Array.isArray(noInvoices) ? noInvoices : [])];
+    const bosch = await boschRes.json().catch(() => []);
+    const list = [...(Array.isArray(sales) ? sales : []), ...(Array.isArray(noInvoices) ? noInvoices : []), ...(Array.isArray(bosch) ? bosch : [])];
     if (!list.length) return alert('No invoices found.');
     const XLSX = await import('xlsx');
     const data: any[] = [];
@@ -64,7 +79,7 @@ export default function SearchInvoicePage() {
         Customer: s.customerName || '',
         Contact: s.customerPhone || '',
         'Plate No': s.plateNo || '',
-        Type: s.noInvoice ? 'No Invoice' : 'POS',
+        Type: getType(s),
         Branch: s.branch || branch,
         'Invoice Total': Number(s.total || 0),
       };
@@ -135,7 +150,7 @@ export default function SearchInvoicePage() {
       'Plate No': s.plateNo || '',
       Total: Number(s.total || 0),
       Points: pointsFor(s),
-      Type: s.noInvoice ? 'No Invoice' : 'POS',
+      Type: getType(s),
       Branch: s.branch || '',
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -144,7 +159,8 @@ export default function SearchInvoicePage() {
     XLSX.writeFile(wb, `sales-invoices-${currentBranch()}.xlsx`);
   };
 
-  useEffect(() => { handleSearch(); }, []);
+  // Do not load records on page open — only when Search is clicked
+  // useEffect(() => { handleSearch(); }, []);
 
   return (
     <div className="min-h-screen p-4">
@@ -167,8 +183,7 @@ export default function SearchInvoicePage() {
           <input value={customer} onChange={(e) => setCustomer(e.target.value)} className="border rounded px-2 py-1" />
         </div>
         <button onClick={handleSearch} className="bg-blue-700 text-white px-4 py-2 rounded-lg">Search</button>
-        <button onClick={downloadResults} className="bg-green-700 text-white px-4 py-2 rounded-lg">Download</button>
-        <button onClick={downloadAll} className="bg-purple-600 text-white px-4 py-2 rounded-lg">Download All Records</button>
+        <button onClick={() => setShowDownload(true)} className="bg-green-700 text-white px-4 py-2 rounded-lg">Download</button>
         <label className="bg-green-600 text-white px-4 py-2 rounded-lg cursor-pointer">
           Mass Upload
           <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleMassUpload} />
@@ -195,7 +210,7 @@ export default function SearchInvoicePage() {
                   <td className="p-2 text-center">{s.invoiceNo}</td>
                   <td className="p-2 text-center">{s.customerName || '—'}</td>
                   <td className="p-2 text-center">₱{Number(s.total || 0).toLocaleString()}</td>
-                  <td className="p-2 text-center">{s.noInvoice ? 'No Invoice' : 'POS'}</td>
+                  <td className="p-2 text-center">{getType(s)}</td>
                   <td className="p-2 text-center whitespace-nowrap">
                     <button onClick={() => setViewing(JSON.parse(JSON.stringify(s)))} className="text-blue-700 font-bold mr-3">View / Edit</button>
                     <button onClick={() => remove(s)} className="text-red-600 font-black">X</button>
@@ -284,6 +299,51 @@ export default function SearchInvoicePage() {
                 }
               }} className="bg-blue-700 text-white px-4 py-2 rounded">Save Changes</button>
               <button onClick={() => setViewing(null)} className="border px-4 py-2 rounded">Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showDownload && (
+        <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 w-full max-w-sm">
+            <h2 className="font-bold text-lg mb-4">Download Invoices</h2>
+            <label className="flex items-center gap-2 mb-3">
+              <input type="checkbox" checked={downloadAllRecords} onChange={(e) => setDownloadAllRecords(e.target.checked)} />
+              All Records
+            </label>
+            {!downloadAllRecords && (
+              <div className="mb-4">
+                <div className="text-sm mb-1">Select Month</div>
+                <input type="month" value={downloadMonth} onChange={(e) => setDownloadMonth(e.target.value)} className="border rounded px-2 py-1 w-full" />
+              </div>
+            )}
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setShowDownload(false)} className="border px-4 py-2 rounded">Cancel</button>
+              <button onClick={async () => {
+                setShowDownload(false);
+                if (downloadAllRecords) {
+                  await downloadAll();
+                } else {
+                  // Filter results by selected month then download
+                  const month = downloadMonth;
+                  const filtered = results.filter((s: any) => String(s.date || s.dateTime || '').slice(0, 7) === month);
+                  if (!filtered.length) return alert('No records for the selected month.');
+                  const XLSX = await import('xlsx');
+                  const data = filtered.map((s: any) => ({
+                    Date: s.date || s.dateTime || '',
+                    'Invoice No': s.invoiceNo || '',
+                    Customer: s.customerName || '',
+                    Contact: s.customerPhone || '',
+                    'Plate No': s.plateNo || '',
+                    Type: getType(s),
+                    Total: Number(s.total || 0),
+                  }));
+                  const ws = XLSX.utils.json_to_sheet(data);
+                  const wb = XLSX.utils.book_new();
+                  XLSX.utils.book_append_sheet(wb, ws, 'Sales');
+                  XLSX.writeFile(wb, `sales-${month}.xlsx`);
+                }
+              }} className="bg-green-700 text-white px-4 py-2 rounded">Download</button>
             </div>
           </div>
         </div>

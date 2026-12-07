@@ -41,7 +41,7 @@ export default function SearchPurchasePage() {
   useEffect(() => {
     setLogo(localStorage.getItem('anlurich-index-logo') || '/logo.png');
     clearOldInvoiceRecords().catch(() => {});
-    loadInvoicesCloud().then(setInvoices);
+    // Do not load invoices until Search is clicked
   }, []);
 
   const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

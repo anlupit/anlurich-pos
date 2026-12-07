@@ -6,7 +6,7 @@ export default function SalesPage() {
     <GroupPage
       title="Sales"
       items={[
-        { href: '/pos', label: 'POS System' },
+        { href: '/pos', label: 'Create Sale Invoice' },
         { href: '/search-invoice', label: 'Search Sales Invoice' },
         { href: '/quotation', label: 'Quotation' },
         { href: '/print', label: 'Print Reports' },
