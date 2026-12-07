@@ -224,13 +224,38 @@ export default function BoschSupplierInvoicePage() {
             });
             const invoices = Object.values(groups);
             let saved = 0;
+            const tools = await loadTools();
             for (const inv of invoices) {
               try {
                 await saveBoschInvoice(inv);
                 saved++;
+                // Update Bosch catalog stock
+                for (const l of inv.lines) {
+                  if (!l.partNumber || !l.qty) continue;
+                  let found = tools.find((p) => p.partNumber.toLowerCase() === l.partNumber.toLowerCase());
+                  if (found) {
+                    found.qty = Number(found.qty || 0) + Number(l.qty || 0);
+                    if (l.price > 0) found.costPrice = l.price;
+                    if (l.description) found.description = l.description;
+                  } else {
+                    found = {
+                      id: Date.now().toString() + l.partNumber,
+                      partNumber: l.partNumber,
+                      name: l.description || l.partNumber,
+                      description: l.description || '',
+                      costPrice: l.price || 0,
+                      sellingPrice: l.price ? Math.ceil((l.price * 1.5) / 100) * 100 : 0,
+                      qty: Number(l.qty || 0),
+                      brand: 'Bosch',
+                    };
+                    tools.push(found);
+                  }
+                  try { await saveTool(found); } catch {}
+                }
               } catch {}
             }
-            alert(`Uploaded ${saved} of ${invoices.length} Bosch invoices.`);
+            setCatalog(tools);
+            alert(`Uploaded ${saved} of ${invoices.length} Bosch invoices. Catalog updated.`);
             e.target.value = '';
           }} />
         </label>
