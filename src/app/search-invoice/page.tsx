@@ -25,10 +25,11 @@ export default function SearchInvoicePage() {
 
   const getType = (s: any) => {
     if (s.noInvoice) return 'No Invoice';
+    const isDR = String(s.invoiceType || '').toLowerCase().includes('dr');
     if (s.source === 'bosch' || s.bosch) {
-      return s.invoiceType === 'DR' ? 'Bosch DR Invoice' : 'Bosch Sales Invoice';
+      return isDR ? 'Bosch DR Invoice' : 'Bosch Sales Invoice';
     }
-    return s.invoiceType === 'DR' ? 'DR Invoice' : 'Sales Invoice';
+    return isDR ? 'DR Invoice' : 'Sales Invoice';
   };
 
   const remove = async (sale: any) => {

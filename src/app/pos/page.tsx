@@ -877,8 +877,8 @@ document.title = ' ';
             <div className="mt-2">
               <label className="block text-sm font-medium mb-1">Invoice Type</label>
               <select className="w-full border rounded px-2 py-1" value={invoiceType} onChange={(e) => setInvoiceType(e.target.value)}>
-                <option>Sales Invoice</option>
-                <option>DR Invoice</option>
+                <option value="Sales Invoice">Sales Invoice</option>
+                <option value="DR">DR Invoice</option>
               </select>
             </div>
           )}
