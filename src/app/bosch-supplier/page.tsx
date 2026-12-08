@@ -113,7 +113,7 @@ export default function BoschSupplierInvoicePage() {
       setSaving(false);
       return alert('This Bosch invoice is already recorded.');
     }
-    const invoice = { id: Date.now().toString(), branch: 'anlurich', supplier: supplier.trim(), invoiceNo: invoiceNo.trim(), date, lines: valid, netTotal, vatTotal, total, createdAt: new Date().toISOString() };
+    const invoice = { id: Date.now().toString(), branch: 'anlurich', supplier: supplier.trim(), invoiceNo: invoiceNo.trim(), date, invoiceType: 'Sales Invoice', lines: valid, netTotal, vatTotal, total, ewt, amountDue: afterEwt, createdAt: new Date().toISOString() };
     const existing = await loadSharedSuppliers().catch(() => loadBranchSuppliers());
     if (!existing.some((s) => String(s.name || '').trim().toLowerCase() === supplier.trim().toLowerCase())) {
       saveBranchSuppliers([...existing, { id: Date.now().toString(), name: supplier.trim() }]);
@@ -191,12 +191,17 @@ export default function BoschSupplierInvoicePage() {
           const rows = await res.json().catch(() => []);
           const list = Array.isArray(rows) ? rows : [];
           if (!list.length) return alert('No Bosch supplier invoices found.');
-          const headers = ['Date','Invoice No','Supplier','Invoice Type','Invoice Total','Part Number','Description','Qty','Unit','Price','Line Total'];
+          const headers = ['Date','Invoice No','Supplier','Invoice Type','Net of VAT','12% VAT','Grand Total','1% EWT','Amount Due','Part Number','Description','Qty','Unit','Price','Line Total'];
           const lines: string[] = [headers.join(',')];
           const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
           list.forEach((inv: any) => {
             const items = inv.lines || [];
-            const base = [inv.date || '', inv.invoiceNo || '', inv.supplier || '', inv.invoiceType || '', Number(inv.total || 0)];
+            const grand = Number(inv.total || 0);
+            const net = Number(inv.netTotal || (grand / 1.12));
+            const vat = Number(inv.vatTotal || (grand - net));
+            const ewtVal = Number(inv.ewt || (net * 0.01));
+            const due = Number(inv.amountDue || (grand - ewtVal));
+            const base = [inv.date || '', inv.invoiceNo || '', inv.supplier || '', inv.invoiceType || 'Sales Invoice', Math.round(net * 100) / 100, Math.round(vat * 100) / 100, grand, Math.round(ewtVal * 100) / 100, Math.round(due * 100) / 100];
             if (!items.length) {
               lines.push([...base, '', '', '', '', '', ''].map(esc).join(','));
             } else {
@@ -234,29 +239,36 @@ export default function BoschSupplierInvoicePage() {
             if (!rows.length) return alert('Empty file');
             const groups: Record<string, any> = {};
             rows.forEach((r) => {
-              const invNo = String(r.Invoice_no || r.invoice_no || '').trim();
+              const invNo = String(r['Invoice No'] || r.Invoice_no || r.invoice_no || '').trim();
               if (!invNo) return;
               if (!groups[invNo]) {
+                const grand = Number(r['Grand Total'] || r.Total_Invoice_amount || r.total || 0);
+                const net = Number(r['Net of VAT'] || (grand / 1.12));
+                const ewtVal = Number(r['1% EWT'] || (net * 0.01));
                 groups[invNo] = {
                   id: Date.now().toString() + invNo,
                   branch: 'anlurich',
-                  supplier: String(r.Supplier_Name || r.supplier_name || 'ROBERT BOSCH INC.').trim(),
+                  supplier: String(r.Supplier || r.Supplier_Name || r.supplier_name || 'ROBERT BOSCH INC.').trim(),
                   invoiceNo: invNo,
                   date: String(r.Date || r.date || '').trim(),
-                  invoiceType: String(r.Invoice_type || r.invoice_type || 'Sales Invoice').trim(),
+                  invoiceType: 'Sales Invoice',
                   lines: [],
-                  total: Number(r.Total_Invoice_amount || r.total || 0),
+                  total: grand,
+                  netTotal: Math.round(net * 100) / 100,
+                  vatTotal: Math.round((grand - net) * 100) / 100,
+                  ewt: Math.round(ewtVal * 100) / 100,
+                  amountDue: Number(r['Amount Due'] || (grand - ewtVal)),
                   createdAt: new Date().toISOString(),
                 };
               }
               groups[invNo].lines.push({
                 id: Date.now().toString() + Math.random(),
-                partNumber: String(r.part_number || r.partNumber || '').trim(),
-                description: String(r.description || '').trim(),
-                qty: Number(r.qty || 0),
-                unit: String(r.unit || 'PCS').trim(),
-                price: Number(r.unit_price || r.price || 0),
-                total: Number(r.line_total || 0),
+                partNumber: String(r['Part Number'] || r.part_number || r.partNumber || '').trim(),
+                description: String(r.Description || r.description || '').trim(),
+                qty: Number(r.Qty || r.qty || 0),
+                unit: String(r.Unit || r.unit || 'PCS').trim(),
+                price: Number(r.Price || r.unit_price || r.price || 0),
+                total: Number(r['Line Total'] || r.line_total || 0),
               });
             });
             const invoices = Object.values(groups);

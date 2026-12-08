@@ -135,27 +135,44 @@ export default function SearchPurchasePage() {
       const d1 = Number(inv.discount1 || inv.d1 || 0);
       const d2 = Number(inv.discount2 || inv.d2 || 0);
       const d3 = Number(inv.discount3 || inv.d3 || 0);
+      const grand = Number(inv.grandTotal || inv.total || 0);
+      const netVat = Number(inv.netOfVAT || inv.netAmount || (grand / 1.12));
+      const vat12 = Number(inv.vat || (grand - netVat));
+      const isSales = String(inv.invoiceType || '').toLowerCase().includes('sales');
+      const ewt = isSales ? Math.round(netVat * 0.01 * 100) / 100 : 0;
+      const amountDue = Math.round((grand - ewt) * 100) / 100;
+      const base = {
+        Date: inv.invoiceDate || '',
+        'Invoice No': inv.invoiceNumber || inv.invoiceNo || '',
+        Supplier: inv.supplierName || inv.supplier || '',
+        'Invoice Type': inv.invoiceType || '',
+        Terms: inv.terms || '',
+        Status: inv.status || 'unpaid',
+        'Discount 1 %': d1,
+        'Discount 2 %': d2,
+        'Discount 3 %': d3,
+        'Net of VAT': Math.round(netVat * 100) / 100,
+        '12% VAT': Math.round(vat12 * 100) / 100,
+        'Grand Total': grand,
+        '1% EWT': ewt,
+        'Amount Due': amountDue,
+      };
       if (!lines.length) {
-        data.push({ Date: inv.invoiceDate || '', 'Invoice No': inv.invoiceNumber || '', Supplier: inv.supplierName || '', 'Invoice Type': inv.invoiceType || '', Status: inv.status || 'unpaid', 'Part Number': '', Description: '', Brand: '', Qty: '', 'Gross Price': '', 'Discount 1 %': d1, 'Discount 2 %': d2, 'Discount 3 %': d3, 'Price After Discount': '', 'Line Total': '', 'Invoice Total': Number(inv.grandTotal || 0) });
+        data.push({ ...base, Barcode: '', 'Part Number': '', 'Product Name': '', Description: '', Brand: '', Qty: '', Unit: '', 'Gross Price': '', 'Net Price': '', 'Line Total': '' });
       } else {
         lines.forEach((line: any) => {
           data.push({
-            Date: inv.invoiceDate || inv.invoice_date || '',
-            'Invoice No': inv.invoiceNumber || inv.invoice_number || '',
-            Supplier: inv.supplierName || inv.supplier_name || '',
-            'Invoice Type': inv.invoiceType || '',
-            Status: inv.status || 'unpaid',
+            ...base,
+            Barcode: line.barcode || '',
             'Part Number': line.partNumber || '',
+            'Product Name': line.productName || '',
             Description: line.description || '',
             Brand: line.brand || '',
             Qty: Number(line.qty || 0),
+            Unit: line.unit || '',
             'Gross Price': Number(line.grossPrice || line.price || 0),
-            'Discount 1 %': d1,
-            'Discount 2 %': d2,
-            'Discount 3 %': d3,
-            'Price After Discount': Number(line.netPrice || line.price || 0),
+            'Net Price': Number(line.netPrice || line.price || 0),
             'Line Total': Number(line.total || 0),
-            'Invoice Total': Number(inv.grandTotal || inv.total || 0),
           });
         });
       }
@@ -181,6 +198,11 @@ export default function SearchPurchasePage() {
       if (!invNo) return;
       const key = `${branch}-${invNo}`;
       if (!groups[key]) {
+        const grand = Number(r['Grand Total'] || r['Invoice Total'] || r.Total || r.grandTotal || 0);
+        const netVat = Number(r['Net of VAT'] || r.netOfVAT || (grand / 1.12));
+        const vat12 = Number(r['12% VAT'] || r.vat || (grand - netVat));
+        const isSales = String(r['Invoice Type'] || r.invoiceType || '').toLowerCase().includes('sales');
+        const ewt = Number(r['1% EWT'] || (isSales ? netVat * 0.01 : 0));
         groups[key] = {
           id: key,
           branch,
@@ -188,26 +210,34 @@ export default function SearchPurchasePage() {
           invoiceNumber: invNo,
           supplierName: String(r.Supplier || r.supplierName || r.supplier || '').trim(),
           invoiceType: String(r['Invoice Type'] || r.invoiceType || '').trim(),
+          terms: String(r.Terms || r.terms || '').trim(),
           status: String(r.Status || r.status || 'unpaid').trim(),
           discount1: Number(r['Discount 1 %'] || r.discount1 || 0),
           discount2: Number(r['Discount 2 %'] || r.discount2 || 0),
           discount3: Number(r['Discount 3 %'] || r.discount3 || 0),
           lines: [],
-          grandTotal: Number(r['Invoice Total'] || r.Total || r.grandTotal || 0),
+          grandTotal: grand,
+          netOfVAT: Math.round(netVat * 100) / 100,
+          vat: Math.round(vat12 * 100) / 100,
+          ewt: Math.round(ewt * 100) / 100,
+          amountDue: Number(r['Amount Due'] || (grand - ewt)),
         };
       }
       const partNumber = String(r['Part Number'] || r.partNumber || r.part_number || '').trim();
       if (partNumber) {
         const qty = Number(r.Qty || r.qty || 0);
         const gross = Number(r['Gross Price'] || r.grossPrice || r.price || 0);
-        const net = Number(r['Price After Discount'] || r.netPrice || r['Net Amount'] || gross);
+        const net = Number(r['Net Price'] || r['Price After Discount'] || r.netPrice || gross);
         const lineTotal = Number(r['Line Total'] || r.lineTotal || r.total || (qty * net));
         groups[key].lines.push({
           id: Date.now().toString() + Math.random(),
+          barcode: String(r.Barcode || r.barcode || '').trim(),
           partNumber,
+          productName: String(r['Product Name'] || r.productName || '').trim(),
           description: String(r.Description || r.description || '').trim(),
           brand: String(r.Brand || r.brand || '').trim(),
           qty,
+          unit: String(r.Unit || r.unit || 'pcs').trim(),
           grossPrice: gross,
           netPrice: net,
           price: net,
@@ -553,10 +583,15 @@ export default function SearchPurchasePage() {
                 <input className="border rounded px-2 py-1 w-20 text-center" value={viewing.discount3 || 0} onChange={(e) => updateDiscount('discount3', parseFloat(e.target.value) || 0)} />
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 mb-3">
+            <div className="grid grid-cols-4 gap-2 mb-3">
               <input className="border rounded px-3 py-2" placeholder="Supplier" value={viewing.supplierName || ''} onChange={(e) => setViewing({ ...viewing, supplierName: e.target.value })} />
               <input className="border rounded px-3 py-2" placeholder="Invoice No." value={viewing.invoiceNumber || ''} onChange={(e) => setViewing({ ...viewing, invoiceNumber: e.target.value })} />
               <input type="date" className="border rounded px-3 py-2" value={String(viewing.invoiceDate || '').slice(0, 10)} onChange={(e) => setViewing({ ...viewing, invoiceDate: e.target.value })} />
+              <select className="border rounded px-3 py-2" value={viewing.invoiceType || ''} onChange={(e) => setViewing({ ...viewing, invoiceType: e.target.value })}>
+                <option value="">Invoice Type</option>
+                <option>Sales Invoice</option>
+                <option>DR Invoice</option>
+              </select>
             </div>
             <table className="w-full text-sm mb-3">
               <thead className="bg-gray-100"><tr><th className="text-center p-1">Part Number</th><th className="text-center p-1">Description</th><th className="text-center p-1">Brand</th><th className="text-center p-1">Qty</th><th className="text-center p-1">Gross Price</th><th className="text-center p-1">Price</th><th className="text-center p-1">Total</th></tr></thead>

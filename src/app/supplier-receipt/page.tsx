@@ -160,6 +160,9 @@ export default function SupplierReceiptPage() {
   const grandTotal = round2(lines.reduce((sum, l) => sum + lineTotal(l), 0));
   const netOfVAT = round2(grandTotal / 1.12);
   const vat = round2(grandTotal - netOfVAT);
+  const isSales = String(invoiceType || '').toLowerCase().includes('sales');
+  const ewt = isSales ? round2(netOfVAT * 0.01) : 0;
+  const amountDue = round2(grandTotal - ewt);
 
   const handleAddSupplier = () => {
     if (!newSupplier.name.trim()) return alert('Supplier name is required');
@@ -232,6 +235,10 @@ export default function SupplierReceiptPage() {
       discount2: d2,
       discount3: d3,
       grandTotal,
+      netOfVAT,
+      vat,
+      ewt,
+      amountDue,
       status: 'unpaid',
       createdAt: new Date().toISOString(),
     };
@@ -389,6 +396,8 @@ export default function SupplierReceiptPage() {
           <div className="flex justify-between py-2 font-bold text-lg"><span>Grand Total</span><span>{money(grandTotal)}</span></div>
           <div className="flex justify-between py-1 text-sm text-gray-600"><span>Net of VAT</span><span>{money(netOfVAT)}</span></div>
           <div className="flex justify-between py-1 text-sm text-gray-600"><span>12% VAT</span><span>{money(vat)}</span></div>
+          {isSales && <div className="flex justify-between py-1 text-red-700 font-bold"><span>Less 1% EWT</span><span>{money(ewt)}</span></div>}
+          {isSales && <div className="flex justify-between py-2 border-t-2 border-black font-black text-lg"><span>Amount Due (Check)</span><span>{money(amountDue)}</span></div>}
           <button onClick={handleSave} disabled={saving} className="w-full mt-3 bg-blue-700 text-white py-3 rounded-lg font-bold disabled:opacity-60">{saving ? 'SAVING TO SUPABASE...' : 'SAVE INVOICE'}</button>
         </div>
       </div>
