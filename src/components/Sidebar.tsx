@@ -37,7 +37,6 @@ const GROUPS: Record<string, { title: string; items: { href: string; label: stri
       { href: '/crm', label: 'CRM Salesman' },
       { href: '/quotation', label: 'Quotation' },
       { href: '/lazada-sale', label: 'Lazada Sale' },
-      { href: '/shopee-sale', label: 'Shopee Sales' },
       { href: '/online-returns', label: 'Online Returns' },
       { href: '/unpaid', label: 'Unpaid Invoice' },
       { href: '/credit-payment', label: 'Credit Payment Adjustment' },
@@ -111,7 +110,7 @@ function Icon({ label }: { label: string }) {
 }
 
 function groupOf(pathname: string) {
-  if (['/sales', '/pos', '/bosch-pos', '/no-invoice', '/search-invoice', '/quotation', '/unpaid', '/credit-payment', '/download', '/print', '/customers', '/crm', '/activity', '/online-sales', '/lazada-sale', '/shopee-sale', '/online-returns'].includes(pathname)) return 'sales';
+  if (['/sales', '/pos', '/bosch-pos', '/no-invoice', '/search-invoice', '/quotation', '/unpaid', '/credit-payment', '/download', '/print', '/customers', '/crm', '/activity', '/online-sales', '/lazada-sale', '/online-returns', '/shopee-dashboard', '/shopee-return'].includes(pathname)) return 'sales';
   if (['/products-menu', '/product-catalog', '/bosch-catalog', '/products', '/low-stock', '/stock-history', '/backup'].includes(pathname)) return 'products';
   if (['/accounting', '/add-supplier', '/supplier-receipt', '/bosch-supplier', '/search-bosch', '/search-purchase', '/supplier-return', '/expenses'].includes(pathname)) return 'accounting';
   return '';
@@ -180,6 +179,11 @@ export default function Sidebar() {
         <div className="text-sm font-bold opacity-90">{title}</div>
       </button>
       {branchName && <div className="bg-blue-700 rounded-lg px-2 py-1 mb-2 text-center font-bold text-[15px] leading-tight break-words">{branchName}</div>}
+      {!group && branchId && branchId !== 'admin' && (
+        <a href="/shopee-dashboard" className="mb-2 rounded-lg px-3 py-3 text-center font-black text-sm shadow-lg" style={{ background: 'linear-gradient(135deg, #ff6a00, #ffd200)', color: '#1a1a1a', boxShadow: '0 4px 12px rgba(255,106,0,0.45)' }}>
+          SHOPEE
+        </a>
+      )}
       <nav className="flex flex-col gap-1 flex-1">
         {(pathname.startsWith('/employee-salary') || pathname.startsWith('/employee-profile') || pathname.startsWith('/payout-summary') || pathname.startsWith('/13th-month')) && salaryUnlocked ? (
           [
