@@ -5,6 +5,7 @@ import { currentBranch, adjustStockByItem } from '../lib/branchData';
 import { loadProductsCloud } from '../lib/products';
 
 const COURIERS = ['J & T Express', 'Shopee Express', 'Flash Express', 'YTO Express'];
+const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const empty = () => ({ id: Date.now().toString(), barcode: '', partNumber: '', description: '', brand: '', amount: '', commission: '', qty: '1' });
 
 export default function OnlineSale({ source }: { source: 'lazada' | 'shopee' }) {
