@@ -347,7 +347,7 @@ export default function MobileParts() {
           <button onClick={() => { setMode('search'); setSelected(null); }} className="bg-blue-700 text-white rounded-xl py-6 text-xl font-black">SEARCH PRODUCT</button>
           <button onClick={() => { setMode('receive'); setSelected(null); }} className="bg-green-700 text-white rounded-xl py-6 text-xl font-black">UPDATE INVENTORY</button>
           <button onClick={() => setMode('lazada')} className="rounded-xl py-6 text-xl font-black text-white" style={{ background: '#0f146d' }}>LAZADA SALE</button>
-          <button onClick={() => setMode('shopee')} className="rounded-xl py-6 text-xl font-black text-white" style={{ background: '#ee4d2d' }}>SHOPEE SALE</button>
+          <button onClick={() => (window.location.href = '/shopee-dashboard')} className="rounded-xl py-6 text-xl font-black text-white" style={{ background: '#ee4d2d' }}>SHOPEE SALE</button>
           <button onClick={() => setMode('returns')} className="bg-amber-600 text-white rounded-xl py-6 text-xl font-black">ONLINE RETURNS</button>
           <button onClick={() => setMode('add')} className="bg-purple-700 text-white rounded-xl py-6 text-xl font-black">ADD NEW PRODUCT</button>
         </div>
