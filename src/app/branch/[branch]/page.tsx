@@ -47,11 +47,13 @@ export default function BranchDashboard() {
       try {
         await syncOnline(branchId);
         await migrateBranchToSupabase(branchId).catch(() => {});
-        const [posSales, noInvSales] = await Promise.all([
+        const [posSales, noInvSales, boschSalesRes] = await Promise.all([
           loadSalesCloud(branchId).catch(() => []),
           loadNoInvoicesCloud(branchId).catch(() => []),
+          fetch(`/api/records?table=bosch_sales&branch=${branchId}`, { cache: 'no-store' }).then(r => r.json()).catch(() => []),
         ]);
-        const cloudSales = [...posSales, ...noInvSales];
+        const boschSales = Array.isArray(boschSalesRes) ? boschSalesRes : [];
+        const cloudSales = [...posSales, ...noInvSales, ...boschSales];
         setSales(cloudSales.length ? cloudSales : loadSales(branchId));
         const prods = await loadProductsCloud().catch(() => loadProducts());
         const stockRowsRes = await fetch(`/api/records?table=inventory&branch=${branchId}`, { cache: 'no-store' }).catch(() => null);
@@ -96,8 +98,19 @@ export default function BranchDashboard() {
     load();
   }, [branchId]);
 
-  const saleDay = (s: any) => String(s.date || s.dateTime || s.createdAt || '').slice(0, 10);
-  const saleAmount = (s: any) => Number(s.total || s.grandTotal || s.amount || 0);
+  const saleDay = (s: any) => {
+    const raw = String(s.date || s.dateTime || s.sale_date || s.createdAt || '');
+    if (!raw) return '';
+    const d = new Date(raw.length === 10 ? `${raw}T00:00:00` : raw);
+    if (isNaN(d.getTime())) return raw.slice(0, 10);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const saleAmount = (s: any) => {
+    const t = Number(s.total || s.grandTotal || s.amount || 0);
+    if (t > 0) return t;
+    const items = s.items || s.lines || [];
+    return items.reduce((sum: number, l: any) => sum + Number(l.total || (Number(l.qty || 0) * Number(l.price || 0)) || 0), 0);
+  };
   const invoiceAmount = (i: any) => Number(i.grandTotal || i.total || i.amount || 0);
   const branchSales = sales.filter((s) => !s.branch || String(s.branch).toLowerCase() === branchId.toLowerCase());
   const dailyTotal = branchSales.filter((s) => saleDay(s) === today).reduce((sum, s) => sum + saleAmount(s), 0);
