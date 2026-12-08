@@ -53,7 +53,7 @@ export default function Home() {
     };
     loadAnnouncements();
     setBg(localStorage.getItem('anlurich-index-bg') || '#f4f6fb');
-    setBanner(localStorage.getItem('anlurich-index-banner') || '/banner.png');
+    setBanner(localStorage.getItem('anlurich-index-banner') || '/banner.jpg');
     setLogo(localStorage.getItem('anlurich-index-logo') || '/logo.png');
   }, []);
 
@@ -148,7 +148,7 @@ export default function Home() {
     <div className="min-h-screen" style={{ background: '#f4f6fb' }}>
       <header className="bg-white px-4 py-0 shadow-sm text-center">
         <button onClick={() => { setAskKey(true); setPasskey(''); setKeyError(''); }} className="block w-full">
-          <img src="/letterhead.png" alt="Anlurich OPC" className="mx-auto object-contain" style={{ width: '42%', height: 'auto' }} />
+          <img src="/letterhead.jpg" alt="Anlurich OPC" className="mx-auto object-contain" style={{ width: '42%', height: 'auto' }} />
         </button>
       </header>
       <main className="max-w-6xl mx-auto p-4 grid md:grid-cols-3 gap-4">
@@ -156,7 +156,7 @@ export default function Home() {
           <h2 className="text-xl font-black text-blue-900">AUTOMOTIVE PARTS</h2>
           <div className="h-1 w-16 bg-yellow-400 mx-auto my-2" />
           <p className="text-base text-gray-700 mb-2">Quality parts for every vehicle. Search by part name, OEM or vehicle model.</p>
-          <img src="/parts-bg.png" alt="Auto parts" className="h-96 w-full object-contain mb-2" />
+          <img src="/parts-bg.jpg" alt="Auto parts" className="h-96 w-full object-contain mb-2" />
           <button onClick={() => (window.location.href = '/shop')} className="w-full text-white py-3 rounded-xl font-bold mt-auto" style={{ background: 'linear-gradient(90deg,#1e3a8a,#7c3aed)' }}>SEARCH PARTS</button>
         </div>
         <div className="bg-white rounded-2xl shadow p-5 text-center flex flex-col">
