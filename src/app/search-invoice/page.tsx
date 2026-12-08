@@ -75,7 +75,8 @@ export default function SearchInvoicePage() {
     const sales = await salesRes.json().catch(() => []);
     const noInvoices = await noInvRes.json().catch(() => []);
     const bosch = await boschRes.json().catch(() => []);
-    const list = [...(Array.isArray(sales) ? sales : []), ...(Array.isArray(noInvoices) ? noInvoices : []), ...(Array.isArray(bosch) ? bosch : [])];
+    const list = [...(Array.isArray(sales) ? sales : []), ...(Array.isArray(noInvoices) ? noInvoices : []), ...(Array.isArray(bosch) ? bosch : [])]
+      .filter((s: any) => String(s.branch || '').toLowerCase() === branch.toLowerCase());
     if (!list.length) return alert('No invoices found.');
     const XLSX = await import('xlsx');
     const data: any[] = [];

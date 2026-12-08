@@ -126,7 +126,7 @@ export default function SearchPurchasePage() {
     const branch = currentBranch() || '';
     const res = await fetch(`/api/records?table=supplier_invoices&branch=${branch}`, { cache: 'no-store' });
     const rows = await res.json().catch(() => []);
-    const list = Array.isArray(rows) ? rows : [];
+    const list = (Array.isArray(rows) ? rows : []).filter((inv: any) => String(inv.branch || '').toLowerCase() === branch.toLowerCase());
     if (!list.length) return alert('No supplier invoices found.');
     const XLSX = await import('xlsx');
     const data: any[] = [];

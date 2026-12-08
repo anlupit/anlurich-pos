@@ -310,10 +310,11 @@ export async function GET(req: Request) {
       if (invoiceNo) { legacyValues.push(`%${invoiceNo}%`); legacyWhere.push(`invoice_number ILIKE $${legacyValues.length}`); }
       if (supplier) { legacyValues.push(`%${supplier}%`); legacyWhere.push(`supplier_name ILIKE $${legacyValues.length}`); }
       const legacy = await pool.query(`SELECT data FROM ${table} WHERE ${legacyWhere.join(' AND ')} ORDER BY updated_at DESC LIMIT 1000`, legacyValues).catch(() => ({ rows: [] }));
-      extra = legacy.rows.map((r: any) => r.data);
+      extra = legacy.rows.map((r: any) => r.data).filter((row: any) => String(row?.branch || '').toLowerCase() === String(branch || '').toLowerCase());
     }
     const seen = new Set<string>();
     return NextResponse.json([...rows.map((r) => r.data), ...extra].filter((row) => {
+      if (branch && table !== 'products' && String(row?.branch || '').toLowerCase() !== String(branch).toLowerCase()) return false;
       const id = String(row?.id || JSON.stringify(row));
       if (seen.has(id)) return false;
       seen.add(id);
