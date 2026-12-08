@@ -12,6 +12,8 @@ type Expense = {
   reference: string;
   amount: number;
   vat: number;
+  netOfVat?: number;
+  vatable?: boolean;
   notes: string;
   image?: string;
   branch: string;
@@ -48,6 +50,8 @@ const BRANCHES = [
 ];
 
 const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const round2 = (n: number) => Math.round(Number(n || 0) * 100) / 100;
 
 async function loadExpenses(branch: string): Promise<Expense[]> {
   try {
@@ -87,7 +91,7 @@ export default function ExpensesPage() {
     payee: '',
     reference: '',
     amount: '',
-    vat: '',
+    vatable: false,
     notes: '',
     image: '',
   });
@@ -103,6 +107,11 @@ export default function ExpensesPage() {
   const [unlocked, setUnlocked] = useState(false);
   const [pYear, setPYear] = useState('');
   const [pMonth, setPMonth] = useState('');
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [dlFrom, setDlFrom] = useState(`${yearNow}-01-01`);
+  const [dlTo, setDlTo] = useState(`${yearNow}-12-31`);
+  const [dlAll, setDlAll] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const b = currentBranch() || 'unknown';
@@ -111,6 +120,10 @@ export default function ExpensesPage() {
     loadExpenses(b === 'admin' ? 'anlurich' : b).then(setRows);
     if (b === 'admin') loadExpenses('admin-personal').then(setPersonal);
   }, []);
+
+  const amountNum = Number(form.amount || 0);
+  const computedNet = form.vatable ? round2(amountNum / 1.12) : amountNum;
+  const computedVat = form.vatable ? round2(amountNum - computedNet) : 0;
 
   const save = async () => {
     if (savingRef.current) return;
@@ -124,8 +137,10 @@ export default function ExpensesPage() {
       category: form.category,
       payee: form.payee.trim(),
       reference: form.reference.trim(),
-      amount: Number(Number(form.amount).toFixed(2)),
-      vat: Number(Number(form.vat || 0).toFixed(2)),
+      amount: round2(amountNum),
+      vat: computedVat,
+      netOfVat: computedNet,
+      vatable: form.vatable,
       notes: form.notes.trim(),
       image: form.image,
       branch: target,
@@ -134,14 +149,13 @@ export default function ExpensesPage() {
     setRows(next);
     try { await saveExpense(item); } catch { savingRef.current = false; setSaving(false); return alert('Expense was NOT saved. Supabase is not connected.'); }
     setEditing(null);
-    setForm({ date: new Date().toISOString().slice(0, 10), category: CATEGORIES[0], payee: '', reference: '', amount: '', vat: '', notes: '', image: '' });
+    setForm({ date: new Date().toISOString().slice(0, 10), category: CATEGORIES[0], payee: '', reference: '', amount: '', vatable: false, notes: '', image: '' });
     savingRef.current = false;
     setSaving(false);
   };
 
   const remove = async (id: string) => {
     if (!confirm('Delete this expense?')) return;
-    const target = branch === 'admin' ? selectedBranch : branch;
     const next = rows.filter((r) => r.id !== id);
     setRows(next);
     await deleteExpense(id, branch);
@@ -155,6 +169,7 @@ export default function ExpensesPage() {
   });
   const total = filtered.reduce((s, r) => s + (r.amount || 0), 0);
   const vatTotal = filtered.reduce((s, r) => s + (r.vat || 0), 0);
+  const netTotal = filtered.reduce((s, r) => s + (r.vatable ? (r.netOfVat ?? round2((r.amount || 0) / 1.12)) : (r.amount || 0)), 0);
 
   const onImage = async (file?: File) => {
     if (!file) return;
@@ -164,22 +179,105 @@ export default function ExpensesPage() {
   };
 
   const printSummary = () => window.print();
-  const download = async () => {
+
+  const downloadBranch = async () => {
+    const target = branch === 'admin' ? selectedBranch : branch;
+    if (!target || target === 'admin' || target === 'admin-personal') {
+      return alert('Download is private to a branch. Select a branch first.');
+    }
+    const all = await loadExpenses(target);
+    const list = (dlAll ? all : all.filter((r) => {
+      const d = String(r.date || '').slice(0, 10);
+      if (dlFrom && d && d < dlFrom) return false;
+      if (dlTo && d && d > dlTo) return false;
+      return true;
+    })).filter((r) => String(r.branch || '').toLowerCase() === target.toLowerCase());
+    if (!list.length) return alert('No expenses found for this branch in the selected range.');
     const XLSX = await import('xlsx');
-    const rowsOut = filtered.map((r) => ({
-      Date: r.date,
-      Category: r.category,
-      Payee: r.payee,
-      Reference: r.reference,
-      Amount: Number(Number(r.amount || 0).toFixed(2)),
-      VAT: Number(Number(r.vat || 0).toFixed(2)),
-      Notes: r.notes,
-    }));
-    rowsOut.push({ Date: '', Category: '', Payee: '', Reference: 'TOTAL', Amount: Number(total.toFixed(2)), VAT: Number(vatTotal.toFixed(2)), Notes: '' });
+    const rowsOut = list.map((r) => {
+      const amt = Number(r.amount || 0);
+      const isVat = !!r.vatable;
+      const net = isVat ? (r.netOfVat ?? round2(amt / 1.12)) : amt;
+      const vat = isVat ? (r.vat || round2(amt - net)) : 0;
+      return {
+        Date: r.date,
+        Category: r.category,
+        Payee: r.payee,
+        'OR / Invoice No.': r.reference,
+        Amount: round2(amt),
+        Vatable: isVat ? 'Yes' : 'No',
+        'Net of VAT': round2(net),
+        '12% VAT': round2(vat),
+        Notes: r.notes || '',
+        Branch: r.branch || target,
+      };
+    });
+    const sumAmt = rowsOut.reduce((s, r) => s + r.Amount, 0);
+    const sumNet = rowsOut.reduce((s, r) => s + r['Net of VAT'], 0);
+    const sumVat = rowsOut.reduce((s, r) => s + r['12% VAT'], 0);
+    rowsOut.push({ Date: '', Category: '', Payee: '', 'OR / Invoice No.': 'TOTAL', Amount: round2(sumAmt), Vatable: '', 'Net of VAT': round2(sumNet), '12% VAT': round2(sumVat), Notes: '', Branch: target });
     const ws = XLSX.utils.json_to_sheet(rowsOut);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Expenses');
-    XLSX.writeFile(wb, `company-expenses-${branch === 'admin' ? selectedBranch : branch}-${monthFrom}-to-${monthTo}.xlsx`);
+    XLSX.writeFile(wb, `expenses-${target}-${dlAll ? 'all' : `${dlFrom}-to-${dlTo}`}.xlsx`);
+    setDownloadOpen(false);
+  };
+
+  const downloadTemplate = async () => {
+    const XLSX = await import('xlsx');
+    const sample = [{
+      Date: new Date().toISOString().slice(0, 10),
+      Category: CATEGORIES[0],
+      Payee: 'Sample Payee',
+      'OR / Invoice No.': '12345',
+      Amount: 1120,
+      Vatable: 'Yes',
+      Notes: 'Optional notes',
+    }];
+    const ws = XLSX.utils.json_to_sheet(sample);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Expenses');
+    XLSX.writeFile(wb, 'expense-upload-template.xlsx');
+  };
+
+  const handleMassUpload = async (file?: File) => {
+    if (!file) return;
+    const target = branch === 'admin' ? selectedBranch : branch;
+    if (!target || target === 'admin' || target === 'admin-personal') return alert('Select a branch first.');
+    const XLSX = await import('xlsx');
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf);
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const data = XLSX.utils.sheet_to_json<any>(sheet);
+    if (!data.length) return alert('No rows found in the file.');
+    let saved = 0;
+    for (const r of data) {
+      const amt = Number(r.Amount || r.amount || 0);
+      if (!amt) continue;
+      const vatable = String(r.Vatable || r.vatable || '').toLowerCase() === 'yes' || r.Vatable === true;
+      const net = vatable ? round2(amt / 1.12) : amt;
+      const vat = vatable ? round2(amt - net) : 0;
+      const item: Expense = {
+        id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        date: String(r.Date || r.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        category: String(r.Category || r.category || CATEGORIES[0]),
+        payee: String(r.Payee || r.payee || ''),
+        reference: String(r['OR / Invoice No.'] || r.Reference || r.reference || ''),
+        amount: round2(amt),
+        vat,
+        netOfVat: net,
+        vatable,
+        notes: String(r.Notes || r.notes || ''),
+        branch: target,
+      };
+      try {
+        await saveExpense(item);
+        saved += 1;
+      } catch { /* continue */ }
+    }
+    alert(`${saved} expense${saved === 1 ? '' : 's'} uploaded to ${target}.`);
+    loadExpenses(target).then(setRows);
+    if (fileRef.current) fileRef.current.value = '';
   };
 
   const savePersonal = async () => {
@@ -190,8 +288,10 @@ export default function ExpensesPage() {
       category: form.category,
       payee: form.payee.trim(),
       reference: form.reference.trim(),
-      amount: Number(Number(form.amount).toFixed(2)),
-      vat: Number(Number(form.vat || 0).toFixed(2)),
+      amount: round2(amountNum),
+      vat: computedVat,
+      netOfVat: computedNet,
+      vatable: form.vatable,
       notes: form.notes.trim(),
       image: form.image,
       branch: 'admin-personal',
@@ -199,7 +299,7 @@ export default function ExpensesPage() {
     const next = [item, ...personal];
     setPersonal(next);
     await saveExpense(item);
-    setForm({ date: new Date().toISOString().slice(0, 10), category: CATEGORIES[0], payee: '', reference: '', amount: '', vat: '', notes: '', image: '' });
+    setForm({ date: new Date().toISOString().slice(0, 10), category: CATEGORIES[0], payee: '', reference: '', amount: '', vatable: false, notes: '', image: '' });
   };
   const personalFiltered = personal.filter((r) => {
     const d = String(r.date || '');
@@ -222,7 +322,22 @@ export default function ExpensesPage() {
         <input className="border rounded px-3 py-2" placeholder="Payee / Supplier" value={form.payee} onChange={(e) => setForm({ ...form, payee: e.target.value })} />
         <input className="border rounded px-3 py-2" placeholder="OR / Invoice No." value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
         <input type="number" step="0.01" className="border rounded px-3 py-2" placeholder="Amount" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
-        <input type="number" step="0.01" className="border rounded px-3 py-2" placeholder="VAT amount" value={form.vat} onChange={(e) => setForm({ ...form, vat: e.target.value })} />
+        <label className="border rounded px-3 py-2 flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={form.vatable} onChange={(e) => setForm({ ...form, vatable: e.target.checked })} />
+          Vatable expense
+        </label>
+        {form.vatable && (
+          <>
+            <div className="border rounded px-3 py-2 bg-blue-50">
+              <div className="text-xs text-gray-500">Net of VAT</div>
+              <div className="font-bold">{money(computedNet)}</div>
+            </div>
+            <div className="border rounded px-3 py-2 bg-blue-50">
+              <div className="text-xs text-gray-500">12% VAT</div>
+              <div className="font-bold">{money(computedVat)}</div>
+            </div>
+          </>
+        )}
         <input className="border rounded px-3 py-2 md:col-span-2" placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         <label className="border rounded px-3 py-2 text-center cursor-pointer">
           Upload Invoice
@@ -242,7 +357,6 @@ export default function ExpensesPage() {
             <select className="border rounded px-3 py-2" value={selectedBranch} onChange={(e) => { setSelectedBranch(e.target.value); loadExpenses(e.target.value).then(setRows); }}>
               {BRANCHES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
-            <button onClick={download} className="bg-gray-700 text-white rounded px-4 py-2 text-sm">Download Excel</button>
             <button onClick={printSummary} className="bg-blue-700 text-white rounded px-4 py-2 text-sm">Print Summary</button>
           </div>
         </div>
@@ -256,8 +370,13 @@ export default function ExpensesPage() {
           <div className="text-xs text-center mb-1">To Month / Year</div>
           <input type="month" className="border rounded px-3 py-2" value={monthTo} onChange={(e) => setMonthTo(e.target.value)} />
         </div>
-        <button onClick={download} className="bg-gray-700 text-white rounded px-4 py-2 text-sm">Download Excel</button>
-        <div className="ml-auto text-sm">Total: <b>{money(total)}</b> · VAT: <b>{money(vatTotal)}</b></div>
+        <button onClick={() => setDownloadOpen(true)} className="bg-gray-700 text-white rounded px-4 py-2 text-sm">Download Excel</button>
+        <button onClick={downloadTemplate} className="bg-teal-700 text-white rounded px-4 py-2 text-sm">Download Template</button>
+        <label className="bg-purple-700 text-white rounded px-4 py-2 text-sm cursor-pointer">
+          Mass Upload
+          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => handleMassUpload(e.target.files?.[0])} />
+        </label>
+        <div className="ml-auto text-sm">Total: <b>{money(total)}</b> · Net: <b>{money(netTotal)}</b> · VAT: <b>{money(vatTotal)}</b></div>
       </div>
 
       <div className="bg-white rounded-xl shadow overflow-x-auto">
@@ -269,33 +388,69 @@ export default function ExpensesPage() {
               <th className="p-2 text-left">Payee</th>
               <th className="p-2 text-left">Reference</th>
               <th className="p-2 text-right">Amount</th>
-              <th className="p-2 text-right">VAT</th>
+              <th className="p-2 text-center">Vatable</th>
+              <th className="p-2 text-right">Net of VAT</th>
+              <th className="p-2 text-right">12% VAT</th>
               <th className="p-2 text-center">Photo</th>
               <th className="p-2"></th>
             </tr>
           </thead>
           <tbody>
-            {filtered.map((r) => (
-              <tr key={r.id} className="border-t">
-                <td className="p-2">{r.date}</td>
-                <td className="p-2">{r.category}</td>
-                <td className="p-2">{r.payee}</td>
-                <td className="p-2">{r.reference}</td>
-                <td className="p-2 text-right">{money(r.amount)}</td>
-                <td className="p-2 text-right">{money(r.vat)}</td>
-                <td className="p-2 text-center">{r.image ? <img src={r.image} alt="invoice" className="w-12 h-12 object-cover mx-auto cursor-pointer" onClick={() => setEnlarged(r.image || null)} /> : '—'}</td>
-                <td className="p-2 text-right">
-                  <button onClick={() => { setEditing(r.id); setForm({ date: r.date, category: r.category, payee: r.payee, reference: r.reference, amount: String(r.amount), vat: String(r.vat), notes: r.notes, image: r.image || '' }); }} className="text-blue-600 mr-2">Edit</button>
-                  <button onClick={() => remove(r.id)} className="text-red-600">Delete</button>
-                </td>
-              </tr>
-            ))}
+            {filtered.map((r) => {
+              const isVat = !!r.vatable;
+              const net = isVat ? (r.netOfVat ?? round2((r.amount || 0) / 1.12)) : (r.amount || 0);
+              return (
+                <tr key={r.id} className="border-t">
+                  <td className="p-2">{r.date}</td>
+                  <td className="p-2">{r.category}</td>
+                  <td className="p-2">{r.payee}</td>
+                  <td className="p-2">{r.reference}</td>
+                  <td className="p-2 text-right">{money(r.amount)}</td>
+                  <td className="p-2 text-center">{isVat ? 'Yes' : 'No'}</td>
+                  <td className="p-2 text-right">{money(net)}</td>
+                  <td className="p-2 text-right">{money(r.vat || 0)}</td>
+                  <td className="p-2 text-center">{r.image ? <img src={r.image} alt="invoice" className="w-12 h-12 object-cover mx-auto cursor-pointer" onClick={() => setEnlarged(r.image || null)} /> : '—'}</td>
+                  <td className="p-2 text-right">
+                    <button onClick={() => { setEditing(r.id); setForm({ date: r.date, category: r.category, payee: r.payee, reference: r.reference, amount: String(r.amount), vatable: !!r.vatable, notes: r.notes, image: r.image || '' }); }} className="text-blue-600 mr-2">Edit</button>
+                    <button onClick={() => remove(r.id)} className="text-red-600">Delete</button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
       {enlarged && (
         <div className="fixed inset-0 bg-black/70 z-[200] flex items-center justify-center p-4" onClick={() => setEnlarged(null)}>
           <img src={enlarged} alt="Invoice" className="max-h-[90vh] max-w-full" />
+        </div>
+      )}
+      {downloadOpen && (
+        <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4" onClick={() => setDownloadOpen(false)}>
+          <div className="bg-white rounded-xl p-4 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="font-bold mb-3">Download Expenses</div>
+            <div className="text-xs text-gray-500 mb-2">Only this branch's expenses will be downloaded.</div>
+            <label className="flex items-center gap-2 mb-3">
+              <input type="checkbox" checked={dlAll} onChange={(e) => setDlAll(e.target.checked)} />
+              Download all records of this branch
+            </label>
+            {!dlAll && (
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <div>
+                  <div className="text-xs mb-1">From</div>
+                  <input type="date" className="border rounded px-2 py-1 w-full" value={dlFrom} onChange={(e) => setDlFrom(e.target.value)} />
+                </div>
+                <div>
+                  <div className="text-xs mb-1">To</div>
+                  <input type="date" className="border rounded px-2 py-1 w-full" value={dlTo} onChange={(e) => setDlTo(e.target.value)} />
+                </div>
+              </div>
+            )}
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setDownloadOpen(false)} className="border rounded px-3 py-2">Cancel</button>
+              <button onClick={downloadBranch} className="bg-gray-700 text-white rounded px-4 py-2">Download</button>
+            </div>
+          </div>
         </div>
       )}
       {branch === 'admin' && (
@@ -318,9 +473,14 @@ export default function ExpensesPage() {
               </div>
               <div className="font-bold mb-2">Summary: {money(personalTotal)}</div>
               <table className="w-full text-sm">
-                <thead className="bg-gray-100"><tr><th className="text-left p-2">Date</th><th className="text-left p-2">Payee</th><th className="text-right p-2">Amount</th></tr></thead>
                 <tbody>
-                  {personalFiltered.map((r) => <tr key={r.id} className="border-t"><td className="p-2">{r.date}</td><td className="p-2">{r.payee}</td><td className="p-2 text-right">{money(r.amount)}</td></tr>)}
+                  {personalFiltered.map((r) => (
+                    <tr key={r.id} className="border-t">
+                      <td className="p-2">{r.date}</td>
+                      <td className="p-2">{r.payee}</td>
+                      <td className="p-2 text-right">{money(r.amount)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </>
