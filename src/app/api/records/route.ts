@@ -372,6 +372,10 @@ export async function POST(req: Request) {
       for (const row of body.rows) await upsert(table, row);
       return NextResponse.json({ ok: true, migrated: body.rows.length });
     }
+    if (Array.isArray(body.rows) && body.rows.length) {
+      for (const row of body.rows) await upsert(table, row);
+      return NextResponse.json({ ok: true, saved: body.rows.length });
+    }
     const row = body.row || body;
     const physical = tableFor(table, row.branch || body.branch);
     if (SPLIT.includes(table) && physical === table) return NextResponse.json({ ok: false, error: 'Branch is required. Login to a branch first.' }, { status: 400 });

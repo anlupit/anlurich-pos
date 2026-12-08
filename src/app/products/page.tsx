@@ -26,11 +26,19 @@ export default function ProductsPage() {
   useEffect(() => {
     const b = currentBranch() || '';
     setBranch(b);
-    Promise.all([loadProductsCloud().catch(() => []), loadStockCloud(b).catch(() => ({}))]).then(([catalog, qtyMap]) => {
-      setProducts(Array.isArray(catalog) ? catalog : []);
-      setStock(qtyMap || {});
-    });
+    // Do not auto-load the full product catalog and stock. Load only when the user searches.
   }, []);
+
+  const searchProducts = async () => {
+    const b = branch || currentBranch() || '';
+    if (!query.trim()) return alert('Type a part number, barcode, brand, or name first.');
+    const [catalog, qtyMap] = await Promise.all([
+      loadProductsCloud().catch(() => []),
+      loadStockCloud(b).catch(() => ({})),
+    ]);
+    setProducts(Array.isArray(catalog) ? catalog : []);
+    setStock(qtyMap || {});
+  };
 
   const pick = (p: any) => {
     setSelected(p);
@@ -132,6 +140,7 @@ export default function ProductsPage() {
           <input className="border rounded px-2 py-2 w-full mb-2" placeholder="Brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
           <input className="border rounded px-2 py-2 w-full mb-2" placeholder="Product Name" value={productName} onChange={(e) => setProductName(e.target.value)} />
           <label className="text-sm flex items-center gap-2 mb-3"><input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} /> Low stock only</label>
+          <button onClick={searchProducts} className="bg-blue-700 text-white rounded px-4 py-2 w-full mb-3">Search</button>
           <button onClick={updateAll} disabled={saving} className="bg-blue-700 text-white px-4 py-2 rounded w-full mb-2 disabled:opacity-50">{saving ? 'Saving...' : 'Update'}</button>
           <button onClick={downloadShown} className="bg-green-700 text-white px-4 py-2 rounded w-full mb-3">Download Excel</button>
           {selected ? (

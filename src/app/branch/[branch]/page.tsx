@@ -95,7 +95,7 @@ export default function BranchDashboard() {
         setInvoices(cloudInvoices.length ? cloudInvoices : loadInvoices(branchId));
       } catch {}
     };
-    load();
+    // Do not auto-load full sales, invoices, and product lists. Load only when the user asks.
   }, [branchId]);
 
   const saleDay = (s: any) => {

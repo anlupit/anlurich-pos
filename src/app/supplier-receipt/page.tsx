@@ -51,6 +51,7 @@ export default function SupplierReceiptPage() {
   const [discount2, setDiscount2] = useState('');
   const [discount3, setDiscount3] = useState('');
   const [saving, setSaving] = useState(false);
+  const [batch, setBatch] = useState<any[]>([]);
   const savingRef = useRef(false);
   const [showAddSupplier, setShowAddSupplier] = useState(false);
   const [newSupplier, setNewSupplier] = useState({ name: '', address: '', tin: '', contact: '', phone: '', email: '' });
@@ -269,6 +270,75 @@ export default function SupplierReceiptPage() {
     }
   };
 
+  const addToBatch = () => {
+    if (!supplierName.trim()) return alert('Enter supplier name');
+    if (!invoiceNumber.trim()) return alert('Enter invoice number');
+    const valid = lines.filter((l) => l.partNumber.trim() && l.qty > 0);
+    if (valid.length === 0) return alert('Add at least one item');
+    const branch = currentBranch() || 'unknown';
+    const invoice = {
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+      branch,
+      supplierName,
+      invoiceNumber,
+      invoiceType,
+      invoiceDate,
+      terms,
+      lines: valid.map((l) => ({ ...l, netPrice: netPrice(l), price: netPrice(l), total: lineTotal(l) })),
+      subtotal: grandTotal,
+      discount1: d1,
+      discount2: d2,
+      discount3: d3,
+      grandTotal,
+      netOfVAT,
+      vat,
+      ewt,
+      amountDue,
+      status: 'unpaid',
+      createdAt: new Date().toISOString(),
+    };
+    setBatch((prev) => [...prev, invoice]);
+    setSupplierName('');
+    setTerms('');
+    setInvoiceNumber('');
+    setInvoiceType('');
+    setDiscount1('');
+    setDiscount2('');
+    setDiscount3('');
+    setInvoiceDate(new Date().toISOString().split('T')[0]);
+    setLines([{ id: Date.now().toString(), barcode: '', brand: '', partNumber: '', productName: '', description: '', qty: 1, unit: 'pcs', grossPrice: 0 }]);
+  };
+
+  const saveBatch = async () => {
+    if (!batch.length) return alert('Add at least one invoice to the batch first.');
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table: 'supplier_invoices', rows: batch }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error || 'Batch save failed');
+      }
+      for (const inv of batch) {
+        for (const l of (inv.lines || [])) {
+          await adjustStockByItem({ partNumber: l.partNumber, barcode: l.barcode, qty: l.qty }, Number(l.qty || 0), inv.branch).catch(() => {});
+        }
+      }
+      alert('Batch saved. ' + batch.length + ' supplier invoices recorded in one request.');
+      setBatch([]);
+    } catch (e: any) {
+      alert('Batch was NOT saved. ' + (e?.message || 'Database error.'));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="p-2 md:p-4 max-w-full" style={{ fontSize: '17px' }}>
       <div className="flex items-start justify-between gap-3 mb-3">
@@ -399,6 +469,21 @@ export default function SupplierReceiptPage() {
           {isSales && <div className="flex justify-between py-1 text-red-700 font-bold"><span>Less 1% EWT</span><span>{money(ewt)}</span></div>}
           {isSales && <div className="flex justify-between py-2 border-t-2 border-black font-black text-lg"><span>Amount Due (Check)</span><span>{money(amountDue)}</span></div>}
           <button onClick={handleSave} disabled={saving} className="w-full mt-3 bg-blue-700 text-white py-3 rounded-lg font-bold disabled:opacity-60">{saving ? 'SAVING TO SUPABASE...' : 'SAVE INVOICE'}</button>
+          <button onClick={addToBatch} className="w-full mt-2 bg-teal-700 text-white py-2 rounded-lg font-bold">Add to Batch</button>
+          {batch.length > 0 && (
+            <div className="mt-2 bg-teal-50 border border-teal-200 rounded p-2">
+              <div className="text-sm font-semibold mb-1">Batch ({batch.length})</div>
+              {batch.map((b) => (
+                <div key={b.id} className="flex justify-between text-xs py-1 border-b border-teal-100">
+                  <span>{b.supplierName} · {b.invoiceNumber}</span>
+                  <button className="text-red-600" onClick={() => setBatch((prev) => prev.filter((x) => x.id !== b.id))}>Remove</button>
+                </div>
+              ))}
+              <button onClick={saveBatch} disabled={saving} className="w-full mt-2 bg-green-700 text-white py-2 rounded font-bold disabled:opacity-60">
+                Save All Batch ({batch.length})
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

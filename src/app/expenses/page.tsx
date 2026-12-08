@@ -70,7 +70,14 @@ async function saveExpense(item: Expense) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ table: 'expenses', row: item }),
   });
-  if (!res.ok) throw new Error('Supabase save failed');
+  if (!res.ok) {
+    let msg = 'Database save failed';
+    try {
+      const body = await res.json();
+      msg = body?.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
 }
 
 async function deleteExpense(id: string, branch?: string) {
@@ -103,6 +110,7 @@ export default function ExpensesPage() {
   const [selectedBranch, setSelectedBranch] = useState('');
   const [personal, setPersonal] = useState<Expense[]>([]);
   const [rows, setRows] = useState<Expense[]>([]);
+  const [batch, setBatch] = useState<Expense[]>([]);
   const [pin, setPin] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [pYear, setPYear] = useState('');
@@ -117,9 +125,62 @@ export default function ExpensesPage() {
     const b = currentBranch() || 'unknown';
     setBranch(b);
     setSelectedBranch(b === 'admin' ? 'anlurich' : b);
-    loadExpenses(b === 'admin' ? 'anlurich' : b).then(setRows);
-    if (b === 'admin') loadExpenses('admin-personal').then(setPersonal);
+    // Do not auto-load the expense list. Load only when the user clicks Load List.
   }, []);
+
+  const loadList = () => {
+    const target = branch === 'admin' ? selectedBranch : branch;
+    if (!target || target === 'unknown') return alert('Select a branch first.');
+    loadExpenses(target).then(setRows);
+    if (branch === 'admin') loadExpenses('admin-personal').then(setPersonal);
+  };
+
+  const addToBatch = () => {
+    if (!form.payee.trim() || !form.amount) return alert('Payee and amount are required');
+    const target = branch === 'admin' ? selectedBranch : branch;
+    const item: Expense = {
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+      date: form.date,
+      category: form.category,
+      payee: form.payee.trim(),
+      reference: form.reference.trim(),
+      amount: round2(amountNum),
+      vat: computedVat,
+      netOfVat: computedNet,
+      vatable: form.vatable,
+      notes: form.notes.trim(),
+      image: form.image,
+      branch: target,
+    };
+    setBatch((prev) => [...prev, item]);
+    setForm({ date: form.date, category: form.category, payee: '', reference: '', amount: '', vatable: false, notes: '', image: '' });
+  };
+
+  const saveBatch = async () => {
+    if (!batch.length) return alert('Add at least one expense to the batch first.');
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table: 'expenses', rows: batch }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error || 'Batch save failed');
+      }
+      setRows((prev) => [...batch, ...prev]);
+      setBatch([]);
+      alert('Batch saved. ' + batch.length + ' expenses recorded in one request.');
+    } catch (e: any) {
+      alert('Batch was NOT saved. ' + (e?.message || 'Database error.'));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
 
   const amountNum = Number(form.amount || 0);
   const computedNet = form.vatable ? round2(amountNum / 1.12) : amountNum;
@@ -147,7 +208,7 @@ export default function ExpensesPage() {
     };
     const next = editing ? rows.map((r) => (r.id === editing ? item : r)) : [item, ...rows];
     setRows(next);
-    try { await saveExpense(item); } catch { savingRef.current = false; setSaving(false); return alert('Expense was NOT saved. Supabase is not connected.'); }
+    try { await saveExpense(item); } catch (e: any) { savingRef.current = false; setSaving(false); return alert('Expense was NOT saved. ' + (e?.message || 'Database is not connected.')); }
     setEditing(null);
     setForm({ date: new Date().toISOString().slice(0, 10), category: CATEGORIES[0], payee: '', reference: '', amount: '', vatable: false, notes: '', image: '' });
     savingRef.current = false;
@@ -348,6 +409,12 @@ export default function ExpensesPage() {
           <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onImage(e.target.files?.[0])} />
         </label>
         <button onClick={save} disabled={saving} className="bg-blue-700 text-white rounded px-4 py-2 disabled:opacity-50">{saving ? 'Saving...' : editing ? 'Update Expense' : 'Save Expense'}</button>
+        <button onClick={addToBatch} className="bg-teal-700 text-white rounded px-4 py-2">Add to Batch</button>
+        {batch.length > 0 && (
+          <button onClick={saveBatch} disabled={saving} className="bg-green-700 text-white rounded px-4 py-2 disabled:opacity-50">
+            Save All ({batch.length})
+          </button>
+        )}
       </div>
 
       {branch === 'admin' && (
@@ -361,6 +428,18 @@ export default function ExpensesPage() {
           </div>
         </div>
       )}
+      {batch.length > 0 && (
+        <div className="bg-teal-50 border border-teal-200 rounded-xl p-3 mb-4">
+          <div className="font-semibold mb-2">Batch to save ({batch.length}) — one click saves all</div>
+          {batch.map((b) => (
+            <div key={b.id} className="flex justify-between text-sm py-1 border-b border-teal-100">
+              <span>{b.date} · {b.payee} · {b.reference}</span>
+              <span className="font-medium">{money(b.amount)}</span>
+              <button className="text-red-600 text-xs" onClick={() => setBatch((prev) => prev.filter((x) => x.id !== b.id))}>Remove</button>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="flex gap-2 mb-3 items-center flex-wrap">
         <div>
           <div className="text-xs text-center mb-1">From Month / Year</div>
@@ -370,6 +449,7 @@ export default function ExpensesPage() {
           <div className="text-xs text-center mb-1">To Month / Year</div>
           <input type="month" className="border rounded px-3 py-2" value={monthTo} onChange={(e) => setMonthTo(e.target.value)} />
         </div>
+        <button onClick={loadList} className="bg-blue-700 text-white rounded px-4 py-2 text-sm">Load List</button>
         <button onClick={() => setDownloadOpen(true)} className="bg-gray-700 text-white rounded px-4 py-2 text-sm">Download Excel</button>
         <button onClick={downloadTemplate} className="bg-teal-700 text-white rounded px-4 py-2 text-sm">Download Template</button>
         <label className="bg-purple-700 text-white rounded px-4 py-2 text-sm cursor-pointer">
