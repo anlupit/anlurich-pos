@@ -136,6 +136,8 @@ export async function loadProductsCloud(): Promise<Product[]> {
 export async function upsertCatalogFromSale(lines: any[]) {
   const products = await loadProductsCloud();
   let added = 0;
+  let updated = 0;
+  const changed: Product[] = [];
   for (const l of lines) {
     const part = String(l.partNumber || '').trim();
     if (!part) continue;
@@ -145,7 +147,20 @@ export async function upsertCatalogFromSale(lines: any[]) {
       String(p.partNumber || '').toLowerCase() === part.toLowerCase() ||
       (barcode && String(p.barcode || '').toLowerCase() === barcode.toLowerCase())
     );
-    if (existing) continue;
+    if (existing) {
+      let changedThis = false;
+      if (barcode && !existing.barcode) {
+        existing.barcode = barcode;
+        changedThis = true;
+      }
+      if (l.brand && !existing.brand) { existing.brand = l.brand; changedThis = true; }
+      if (l.description && !existing.description) { existing.description = l.description; changedThis = true; }
+      if (changedThis) {
+        changed.push(existing);
+        updated += 1;
+      }
+      continue;
+    }
     const selling = Number(l.price) > 0 ? Math.round(Number(l.price) * 100) / 100 : undefined;
     const item: Product = {
       id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
@@ -156,11 +171,14 @@ export async function upsertCatalogFromSale(lines: any[]) {
       description: l.description || undefined,
       sellingPrice: selling,
     };
-    await saveProductCloud(item);
     products.push(item);
+    changed.push(item);
     added += 1;
   }
-  return { added };
+  for (const p of changed) {
+    await saveProductCloud(p);
+  }
+  return { added, updated };
 }
 
 export async function upsertCatalogFromInvoice(lines: any[]) {
