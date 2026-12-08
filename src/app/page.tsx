@@ -63,17 +63,27 @@ export default function Home() {
     setShowOld(true);
   };
 
-  const submitLogin = async () => {
+  const BRANCH_PASSKEYS: Record<string, string> = {
+    anlurich: 'Apples!',
+    dasma: 'Grapes!',
+    lipa: 'Oranges!',
+    sezan: 'Mangoes!',
+    timitsu: 'Mangoes!',
+    alstarosa: 'Lorie',
+    avenders: 'Thor!',
+    admin: 'Guitar88!',
+  };
+
+  const submitLogin = () => {
     if (!loginFor) return;
-    const users = await loadUsers();
-    const ok = users.some((u) => u.branch === loginFor && u.name === loginName.trim() && u.password === loginPassword);
-    if (ok) {
+    const expected = BRANCH_PASSKEYS[loginFor];
+    if (expected && loginPassword.trim() === expected) {
       localStorage.setItem(BRANCH_KEY, loginFor);
       sessionStorage.setItem('anlurich-auth', loginFor);
       window.location.href = loginFor === 'admin' ? '/admin' : `/branch/${loginFor}`;
       return;
     }
-    setLoginError('Wrong login name or password');
+    setLoginError('Wrong passkey');
   };
 
   if (showOld) return (
@@ -118,11 +128,10 @@ export default function Home() {
       {loginFor && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
           <div className="bg-white rounded-xl p-5 w-full max-w-sm">
-            <h2 className="font-bold mb-1">Login</h2>
+            <h2 className="font-bold mb-1">Passkey</h2>
             <p className="text-sm text-gray-500 mb-3">{[...BUTTONS, ...EXTRA_BUTTONS].find((b) => b.id === loginFor)?.name}</p>
             <form onSubmit={(e) => { e.preventDefault(); submitLogin(); }}>
-              <input className="w-full border rounded px-3 py-2 mb-2" placeholder="Login Name" value={loginName} onChange={(e) => setLoginName(e.target.value)} />
-              <input type="password" className="w-full border rounded px-3 py-2 mb-2" placeholder="Password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} />
+              <input type="password" className="w-full border rounded px-3 py-2 mb-2" placeholder="Passkey" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} autoFocus onKeyDown={(e) => { if (e.key === 'Enter') submitLogin(); }} />
               {loginError && <p className="text-red-600 text-sm mb-2">{loginError}</p>}
               <div className="flex gap-3">
                 <button type="button" onClick={() => setLoginFor(null)} className="flex-1 bg-gray-400 text-white py-2 rounded">Cancel</button>
