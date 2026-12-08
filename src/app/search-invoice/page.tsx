@@ -67,9 +67,9 @@ export default function SearchInvoicePage() {
   const downloadAll = async () => {
     const branch = currentBranch() || '';
     const [salesRes, noInvRes, boschRes] = await Promise.all([
-      fetch(`/api/records?table=sales&branch=${branch}`, { cache: 'no-store' }),
-      fetch(`/api/records?table=no_invoices&branch=${branch}`, { cache: 'no-store' }),
-      fetch(`/api/records?table=bosch_sales&branch=${branch}`, { cache: 'no-store' }),
+      fetch(`/api/records?table=sales&branch=${branch}&limit=20000`, { cache: 'no-store' }),
+      fetch(`/api/records?table=no_invoices&branch=${branch}&limit=20000`, { cache: 'no-store' }),
+      fetch(`/api/records?table=bosch_sales&branch=${branch}&limit=20000`, { cache: 'no-store' }),
     ]);
     const sales = await salesRes.json().catch(() => []);
     const noInvoices = await noInvRes.json().catch(() => []);
@@ -80,18 +80,35 @@ export default function SearchInvoicePage() {
     const data: any[] = [];
     list.forEach((s: any) => {
       const lines = s.lines || s.items || [];
+      const grand = Number(s.total || s.grandTotal || 0);
+      const netVat = Number(s.netOfVAT || (grand / 1.12));
+      const vat12 = Number(s.vat || (grand - netVat));
+      const ewt = Number(s.ewt || 0);
       const base = {
-        Date: s.date || s.dateTime || '',
-        'Invoice No': s.invoiceNo || '',
-        Customer: s.customerName || '',
-        Contact: s.customerPhone || '',
-        'Plate No': s.plateNo || '',
+        'Date & Time': s.dateTime || s.date || '',
+        Date: String(s.date || '').slice(0, 10),
+        'Invoice No': s.invoiceNo || s.invoiceNumber || '',
         'Invoice Type': getType(s),
+        'Customer Name': s.customerName || '',
+        'Payment Type': s.paymentMethod || '',
+        Address: s.address || '',
+        'TIN No': s.tin || '',
+        'Contact No': s.customerPhone || '',
+        'Plate No': s.plateNo || '',
+        'Vehicle Type': s.vehicleType || '',
+        Points: Number(s.pointsRedeemed || 0),
+        Subtotal: Number(s.subtotal || grand),
+        Discount: Number(s.discount || 0),
+        'Grand Total': grand,
+        'Cash Tender': Number(s.cashTender || 0),
+        Change: Number(s.change || 0),
+        'Net of VAT': Math.round(netVat * 100) / 100,
+        '12% VAT': Math.round(vat12 * 100) / 100,
+        'Less EWT': ewt,
         Branch: s.branch || branch,
-        'Invoice Total': Number(s.total || 0),
       };
       if (!lines.length) {
-        data.push({ ...base, 'Part Number': '', Description: '', Brand: '', Qty: '', Price: '', 'Line Total': '' });
+        data.push({ ...base, 'Part Number': '', Description: '', Brand: '', Qty: '', Unit: '', Price: '', 'Line Total': '' });
       } else {
         lines.forEach((line: any) => {
           data.push({
@@ -100,6 +117,7 @@ export default function SearchInvoicePage() {
             Description: line.description || '',
             Brand: line.brand || '',
             Qty: Number(line.qty || 0),
+            Unit: line.unit || '',
             Price: Number(line.price || 0),
             'Line Total': Number(line.total || (Number(line.qty || 0) * Number(line.price || 0))),
           });
@@ -118,49 +136,125 @@ export default function SearchInvoicePage() {
     const XLSX = await import('xlsx');
     const data = await file.arrayBuffer();
     const wb = XLSX.read(data);
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]) as any[];
+    if (!rows.length) return alert('Empty file');
     const branch = currentBranch() || 'unknown';
+    const groups: Record<string, any> = {};
+    rows.forEach((r) => {
+      const invNo = String(r['Invoice No'] || r.invoiceNo || '').trim();
+      if (!invNo) return;
+      const key = `${branch}-${invNo}`;
+      if (!groups[key]) {
+        const type = String(r['Invoice Type'] || r.Type || '').toLowerCase();
+        groups[key] = {
+          id: key,
+          branch,
+          date: String(r.Date || r.date || '').trim(),
+          dateTime: String(r['Date & Time'] || r.dateTime || '').trim(),
+          invoiceNo: invNo,
+          invoiceType: String(r['Invoice Type'] || r.Type || '').trim(),
+          customerName: String(r['Customer Name'] || r.Customer || r.customerName || '').trim(),
+          paymentMethod: String(r['Payment Type'] || r.paymentMethod || '').trim(),
+          address: String(r.Address || r.address || '').trim(),
+          tin: String(r['TIN No'] || r.tin || '').trim(),
+          customerPhone: String(r['Contact No'] || r.Contact || r.customerPhone || '').trim(),
+          plateNo: String(r['Plate No'] || r.plateNo || '').trim(),
+          vehicleType: String(r['Vehicle Type'] || r.vehicleType || '').trim(),
+          pointsRedeemed: Number(r.Points || 0),
+          subtotal: Number(r.Subtotal || 0),
+          discount: Number(r.Discount || 0),
+          total: Number(r['Grand Total'] || r.Total || r['Invoice Total'] || r.total || 0),
+          cashTender: Number(r['Cash Tender'] || 0),
+          change: Number(r.Change || 0),
+          netOfVAT: Number(r['Net of VAT'] || 0),
+          vat: Number(r['12% VAT'] || 0),
+          ewt: Number(r['Less EWT'] || 0),
+          noInvoice: type.includes('no'),
+          items: [],
+        };
+      }
+      const partNumber = String(r['Part Number'] || r.partNumber || '').trim();
+      if (partNumber) {
+        const qty = Number(r.Qty || r.qty || 0);
+        const price = Number(r.Price || r.price || 0);
+        groups[key].items.push({
+          partNumber,
+          description: String(r.Description || r.description || '').trim(),
+          brand: String(r.Brand || r.brand || '').trim(),
+          qty,
+          unit: String(r.Unit || r.unit || '').trim(),
+          price,
+          total: Number(r['Line Total'] || (qty * price)),
+        });
+      }
+    });
+    const invoices = Object.values(groups);
     let saved = 0;
-    for (const row of rows as any[]) {
-      const sale = {
-        id: `${branch}-${row['Invoice No'] || row.invoiceNo || Date.now()}`,
-        branch,
-        date: row.Date || row.date || '',
-        invoiceNo: row['Invoice No'] || row.invoiceNo || '',
-        customerName: row.Customer || row.customerName || '',
-        customerPhone: row.Contact || '',
-        plateNo: row['Plate No'] || '',
-        total: Number(row.Total || row['Invoice Total'] || row['Grand Total'] || row.Amount || row.Price || row['Total Amount'] || row.total || 0),
-        noInvoice: String(row.Type || '').toLowerCase().includes('no'),
-      };
+    for (const sale of invoices) {
+      const table = sale.noInvoice ? 'no_invoices' : 'sales';
       try {
         await fetch('/api/records', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ table: 'sales', row: sale }),
+          body: JSON.stringify({ table, row: sale }),
         });
         saved++;
       } catch {}
     }
-    alert(`Uploaded ${saved} of ${rows.length} invoices.`);
+    alert(`Uploaded ${saved} of ${invoices.length} invoices with line items.`);
     e.target.value = '';
   };
 
   const downloadResults = async () => {
     if (!results.length) return alert('Search first, then download.');
     const XLSX = await import('xlsx');
-    const rows = results.map((s: any) => ({
-      Date: formatDate(s.date || s.dateTime || s.createdAt),
-      'Invoice No': s.invoiceNo || '',
-      Customer: s.customerName || '',
-      Contact: s.customerPhone || '',
-      'Plate No': s.plateNo || '',
-      Total: Number(s.total || 0),
-      Points: pointsFor(s),
-      Type: getType(s),
-      Branch: s.branch || '',
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
+    const data: any[] = [];
+    results.forEach((s: any) => {
+      const lines = s.lines || s.items || [];
+      const grand = Number(s.total || s.grandTotal || 0);
+      const netVat = Number(s.netOfVAT || (grand / 1.12));
+      const vat12 = Number(s.vat || (grand - netVat));
+      const base = {
+        'Date & Time': s.dateTime || s.date || '',
+        Date: String(s.date || '').slice(0, 10),
+        'Invoice No': s.invoiceNo || s.invoiceNumber || '',
+        'Invoice Type': getType(s),
+        'Customer Name': s.customerName || '',
+        'Payment Type': s.paymentMethod || '',
+        Address: s.address || '',
+        'TIN No': s.tin || '',
+        'Contact No': s.customerPhone || '',
+        'Plate No': s.plateNo || '',
+        'Vehicle Type': s.vehicleType || '',
+        Points: Number(s.pointsRedeemed || 0),
+        Subtotal: Number(s.subtotal || grand),
+        Discount: Number(s.discount || 0),
+        'Grand Total': grand,
+        'Cash Tender': Number(s.cashTender || 0),
+        Change: Number(s.change || 0),
+        'Net of VAT': Math.round(netVat * 100) / 100,
+        '12% VAT': Math.round(vat12 * 100) / 100,
+        'Less EWT': Number(s.ewt || 0),
+        Branch: s.branch || '',
+      };
+      if (!lines.length) {
+        data.push({ ...base, 'Part Number': '', Description: '', Brand: '', Qty: '', Unit: '', Price: '', 'Line Total': '' });
+      } else {
+        lines.forEach((line: any) => {
+          data.push({
+            ...base,
+            'Part Number': line.partNumber || '',
+            Description: line.description || '',
+            Brand: line.brand || '',
+            Qty: Number(line.qty || 0),
+            Unit: line.unit || '',
+            Price: Number(line.price || 0),
+            'Line Total': Number(line.total || (Number(line.qty || 0) * Number(line.price || 0))),
+          });
+        });
+      }
+    });
+    const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sales');
     XLSX.writeFile(wb, `sales-invoices-${currentBranch()}.xlsx`);
