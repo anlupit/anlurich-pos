@@ -136,13 +136,14 @@ export default function SearchPurchasePage() {
       const d2 = Number(inv.discount2 || inv.d2 || 0);
       const d3 = Number(inv.discount3 || inv.d3 || 0);
       if (!lines.length) {
-        data.push({ Date: inv.invoiceDate || '', 'Invoice No': inv.invoiceNumber || '', Supplier: inv.supplierName || '', Status: inv.status || 'unpaid', 'Part Number': '', Description: '', Brand: '', Qty: '', 'Gross Price': '', 'Discount 1 %': d1, 'Discount 2 %': d2, 'Discount 3 %': d3, 'Price After Discount': '', 'Line Total': '', 'Invoice Total': Number(inv.grandTotal || 0) });
+        data.push({ Date: inv.invoiceDate || '', 'Invoice No': inv.invoiceNumber || '', Supplier: inv.supplierName || '', 'Invoice Type': inv.invoiceType || '', Status: inv.status || 'unpaid', 'Part Number': '', Description: '', Brand: '', Qty: '', 'Gross Price': '', 'Discount 1 %': d1, 'Discount 2 %': d2, 'Discount 3 %': d3, 'Price After Discount': '', 'Line Total': '', 'Invoice Total': Number(inv.grandTotal || 0) });
       } else {
         lines.forEach((line: any) => {
           data.push({
             Date: inv.invoiceDate || inv.invoice_date || '',
             'Invoice No': inv.invoiceNumber || inv.invoice_number || '',
             Supplier: inv.supplierName || inv.supplier_name || '',
+            'Invoice Type': inv.invoiceType || '',
             Status: inv.status || 'unpaid',
             'Part Number': line.partNumber || '',
             Description: line.description || '',
@@ -171,55 +172,126 @@ export default function SearchPurchasePage() {
     const XLSX = await import('xlsx');
     const data = await file.arrayBuffer();
     const wb = XLSX.read(data);
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]) as any[];
+    if (!rows.length) return alert('Empty file');
     const branch = currentBranch() || 'unknown';
+    const groups: Record<string, any> = {};
+    rows.forEach((r) => {
+      const invNo = String(r['Invoice No'] || r.invoiceNumber || r.invoice_no || '').trim();
+      if (!invNo) return;
+      const key = `${branch}-${invNo}`;
+      if (!groups[key]) {
+        groups[key] = {
+          id: key,
+          branch,
+          invoiceDate: String(r.Date || r.invoiceDate || r.date || '').trim(),
+          invoiceNumber: invNo,
+          supplierName: String(r.Supplier || r.supplierName || r.supplier || '').trim(),
+          invoiceType: String(r['Invoice Type'] || r.invoiceType || '').trim(),
+          status: String(r.Status || r.status || 'unpaid').trim(),
+          discount1: Number(r['Discount 1 %'] || r.discount1 || 0),
+          discount2: Number(r['Discount 2 %'] || r.discount2 || 0),
+          discount3: Number(r['Discount 3 %'] || r.discount3 || 0),
+          lines: [],
+          grandTotal: Number(r['Invoice Total'] || r.Total || r.grandTotal || 0),
+        };
+      }
+      const partNumber = String(r['Part Number'] || r.partNumber || r.part_number || '').trim();
+      if (partNumber) {
+        const qty = Number(r.Qty || r.qty || 0);
+        const gross = Number(r['Gross Price'] || r.grossPrice || r.price || 0);
+        const net = Number(r['Price After Discount'] || r.netPrice || r['Net Amount'] || gross);
+        const lineTotal = Number(r['Line Total'] || r.lineTotal || r.total || (qty * net));
+        groups[key].lines.push({
+          id: Date.now().toString() + Math.random(),
+          partNumber,
+          description: String(r.Description || r.description || '').trim(),
+          brand: String(r.Brand || r.brand || '').trim(),
+          qty,
+          grossPrice: gross,
+          netPrice: net,
+          price: net,
+          total: lineTotal,
+        });
+      }
+    });
+    const invoices = Object.values(groups);
     let saved = 0;
-    for (const row of rows as any[]) {
-      const invoice = {
-        id: `${branch}-${row['Invoice No'] || row.invoiceNumber || Date.now()}`,
-        branch,
-        invoiceDate: row.Date || row.invoiceDate || '',
-        invoiceNumber: row['Invoice No'] || row.invoiceNumber || '',
-        supplierName: row.Supplier || row.supplierName || '',
-        netAmount: Number(row['Net Amount'] || row.netAmount || 0),
-        grandTotal: Number(row.Total || row.grandTotal || 0),
-        status: row.Status || 'unpaid',
-        lines: [],
-      };
+    for (const inv of invoices) {
+      if (!inv.grandTotal && inv.lines.length) {
+        inv.grandTotal = Math.round(inv.lines.reduce((sum: number, l: any) => sum + Number(l.total || 0), 0) * 100) / 100;
+      }
+      inv.netAmount = inv.grandTotal;
       try {
         await fetch('/api/records', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ table: 'supplier_invoices', row: invoice }),
+          body: JSON.stringify({ table: 'supplier_invoices', row: inv }),
         });
         saved++;
       } catch {}
     }
-    alert(`Uploaded ${saved} of ${rows.length} supplier invoices.`);
+    alert(`Uploaded ${saved} of ${invoices.length} supplier invoices with line items.`);
     e.target.value = '';
   };
 
   const downloadResults = async () => {
     if (!results.length) return alert('Search first.');
     const XLSX = await import('xlsx');
-    const data = mode === 'product'
-      ? results.map((r) => ({
-          Date: formatDate(r.invoiceDate),
+    const data: any[] = [];
+    if (mode === 'product') {
+      results.forEach((r) => {
+        data.push({
+          Date: r.invoiceDate || '',
           'Invoice No': r.invoiceNumber || '',
           Supplier: r.supplierName || '',
+          'Invoice Type': r.invoiceType || '',
+          Status: 'unpaid',
           'Part Number': r.partNumber || '',
+          Description: r.description || '',
           Brand: r.brand || '',
-          Qty: r.qty || 0,
-          'Net Amount': Number(r.netAmount || 0),
-          'Total Amount': Number(r.totalAmount || 0),
-        }))
-      : results.map((r) => ({
-          Date: formatDate(r.invoiceDate),
-          'Invoice No': r.invoiceNumber || r.invoiceNo || '',
-          Supplier: r.supplierName || '',
-          Total: Number(r.grandTotal || 0),
-          Status: String(r.status || 'unpaid'),
-        }));
+          Qty: Number(r.qty || 0),
+          'Gross Price': Number(r.grossPrice || r.netAmount || 0),
+          'Discount 1 %': 0,
+          'Discount 2 %': 0,
+          'Discount 3 %': 0,
+          'Price After Discount': Number(r.netAmount || 0),
+          'Line Total': Number(r.totalAmount || r.netAmount || 0),
+          'Invoice Total': Number(r.totalAmount || 0),
+        });
+      });
+    } else {
+      results.forEach((inv) => {
+        const lines = inv.lines || [];
+        const d1 = Number(inv.discount1 || 0);
+        const d2 = Number(inv.discount2 || 0);
+        const d3 = Number(inv.discount3 || 0);
+        if (!lines.length) {
+          data.push({ Date: inv.invoiceDate || '', 'Invoice No': inv.invoiceNumber || '', Supplier: inv.supplierName || '', 'Invoice Type': inv.invoiceType || '', Status: inv.status || 'unpaid', 'Part Number': '', Description: '', Brand: '', Qty: '', 'Gross Price': '', 'Discount 1 %': d1, 'Discount 2 %': d2, 'Discount 3 %': d3, 'Price After Discount': '', 'Line Total': '', 'Invoice Total': Number(inv.grandTotal || 0) });
+        } else {
+          lines.forEach((line: any) => {
+            data.push({
+              Date: inv.invoiceDate || '',
+              'Invoice No': inv.invoiceNumber || '',
+              Supplier: inv.supplierName || '',
+              'Invoice Type': inv.invoiceType || '',
+              Status: inv.status || 'unpaid',
+              'Part Number': line.partNumber || '',
+              Description: line.description || '',
+              Brand: line.brand || '',
+              Qty: Number(line.qty || 0),
+              'Gross Price': Number(line.grossPrice || line.price || 0),
+              'Discount 1 %': d1,
+              'Discount 2 %': d2,
+              'Discount 3 %': d3,
+              'Price After Discount': Number(line.netPrice || line.price || 0),
+              'Line Total': Number(line.total || 0),
+              'Invoice Total': Number(inv.grandTotal || 0),
+            });
+          });
+        }
+      });
+    }
     const sheet = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet, 'Search');
@@ -402,6 +474,7 @@ export default function SearchPurchasePage() {
                 <th className="text-center p-2">Invoice Date</th>
                 <th className="text-center p-2">Invoice No.</th>
                 <th className="text-center p-2">Supplier Name</th>
+                <th className="text-center p-2">Invoice Type</th>
                 <th className="text-center p-2">Total Amount</th>
                 <th className="text-center p-2">Status</th>
                 <th className="p-2"></th>
@@ -413,12 +486,13 @@ export default function SearchPurchasePage() {
                   <td className="p-2">{formatDate(r.invoiceDate)}</td>
                   <td className="p-2 font-medium">{r.invoiceNumber || r.invoiceNo}</td>
                   <td className="p-2">{r.supplierName}</td>
+                  <td className="p-2 text-center">{r.invoiceType || '—'}</td>
                   <td className="p-2 text-center">{money(r.grandTotal)}</td>
                   <td className="p-2 text-center">{String(r.status || 'unpaid').toLowerCase() === 'paid' ? 'Paid' : 'UnPaid'}</td>
                   <td className="p-2 text-center"><button onClick={() => openInvoice(r.id)} className="text-blue-600 font-medium">View / Edit</button></td>
                 </tr>
               ))}
-              {results.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-gray-400">No purchase invoices found</td></tr>}
+              {results.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-gray-400">No purchase invoices found</td></tr>}
             </tbody>
           </table>
         </div>
