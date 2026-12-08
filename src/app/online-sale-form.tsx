@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { currentBranch, adjustStockByItem } from '../lib/branchData';
 import { loadProductsCloud } from '../lib/products';
 
-const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const COURIERS = ['J & T Express', 'Shopee Express', 'Flash Express', 'YTO Express'];
 const empty = () => ({ id: Date.now().toString(), barcode: '', partNumber: '', description: '', brand: '', amount: '', commission: '', qty: '1' });
 
 export default function OnlineSale({ source }: { source: 'lazada' | 'shopee' }) {
@@ -18,6 +18,7 @@ export default function OnlineSale({ source }: { source: 'lazada' | 'shopee' }) 
   const [scanning, setScanning] = useState(false);
   const [scanTarget, setScanTarget] = useState<'order' | string>('order');
   const [fees, setFees] = useState('');
+  const [courier, setCourier] = useState('');
   const [catalog, setCatalog] = useState<any[]>([]);
   const [lineSuggest, setLineSuggest] = useState<{ id: string; matches: any[] } | null>(null);
   const title = source === 'lazada' ? 'Lazada Sale' : 'Shopee Sales';
@@ -120,6 +121,7 @@ export default function OnlineSale({ source }: { source: 'lazada' | 'shopee' }) 
       subtotal: isShopee ? subtotal : undefined,
       fees: isShopee ? feesNum : undefined,
       estimatedIncome: isShopee ? estimated : undefined,
+      courier: isShopee ? courier : undefined,
       commission: isShopee ? 0 : commission,
       createdAt: new Date().toISOString(),
     };
@@ -130,6 +132,7 @@ export default function OnlineSale({ source }: { source: 'lazada' | 'shopee' }) 
     setCustomerName('');
     setOrderNo('');
     setFees('');
+    setCourier('');
     setLines([empty()]);
     setRows((prev) => [row, ...prev]);
     savingRef.current = false;
@@ -168,6 +171,15 @@ export default function OnlineSale({ source }: { source: 'lazada' | 'shopee' }) 
             </div>
           )}
         </div>
+        {isShopee && (
+          <div>
+            <label className="block text-sm font-medium mb-1">Courier</label>
+            <select className="border rounded-lg px-3 py-2 w-full" value={courier} onChange={(e) => setCourier(e.target.value)}>
+              <option value="">Select courier</option>
+              {COURIERS.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow overflow-x-auto mb-3">
