@@ -147,6 +147,37 @@ export default function Sidebar() {
     } else setEmployees([]);
   }, [pathname]);
 
+  const [invBatch, setInvBatch] = useState(0);
+  const [noInvBatch, setNoInvBatch] = useState(0);
+  const refreshBatch = () => {
+    try {
+      const rows = JSON.parse(sessionStorage.getItem('pos-batch') || '[]');
+      setInvBatch(rows.filter((r: any) => !r.noInvoice).length);
+      setNoInvBatch(rows.filter((r: any) => r.noInvoice).length);
+    } catch { setInvBatch(0); setNoInvBatch(0); }
+  };
+  useEffect(() => {
+    refreshBatch();
+    const t = setInterval(refreshBatch, 800);
+    window.addEventListener('pos-batch-changed', refreshBatch);
+    return () => { clearInterval(t); window.removeEventListener('pos-batch-changed', refreshBatch); };
+  }, []);
+
+  const saveSideBatch = async (kind: 'sales' | 'no') => {
+    const rows = JSON.parse(sessionStorage.getItem('pos-batch') || '[]');
+    const mine = rows.filter((r: any) => kind === 'no' ? r.noInvoice : !r.noInvoice);
+    if (!mine.length) return alert('No batch to save.');
+    if (!confirm('Save ' + mine.length + ' ' + (kind === 'no' ? 'No Invoice' : 'Invoice') + ' record(s) to the database?')) return;
+    const table = kind === 'no' ? 'no_invoices' : 'sales';
+    const res = await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, rows: mine }) });
+    if (!res.ok) { alert('Save failed. Try again.'); return; }
+    const left = rows.filter((r: any) => kind === 'no' ? !r.noInvoice : r.noInvoice);
+    if (left.length) sessionStorage.setItem('pos-batch', JSON.stringify(left));
+    else sessionStorage.removeItem('pos-batch');
+    refreshBatch();
+    alert('Saved ' + mine.length + ' record(s).');
+  };
+
   if (pathname === '/' || pathname.startsWith('/customer') || pathname.includes('booking') || pathname.startsWith('/mobile') || pathname.startsWith('/iphone') || pathname.startsWith('/shop') || pathname.startsWith('/bosch-shop')) return null;
 
   const logout = () => {
@@ -179,6 +210,16 @@ export default function Sidebar() {
         <div className="text-sm font-bold opacity-90">{title}</div>
       </button>
       {branchName && <div className="bg-blue-700 rounded-lg px-2 py-1 mb-2 text-center font-bold text-[15px] leading-tight break-words">{branchName}</div>}
+      {invBatch > 0 && (
+        <button onClick={() => saveSideBatch('sales')} className="mb-1 bg-green-700 hover:bg-green-800 rounded-lg px-2 py-2 text-xs font-black text-left w-full">
+          SAVE Invoice Batch ({invBatch})
+        </button>
+      )}
+      {noInvBatch > 0 && (
+        <button onClick={() => saveSideBatch('no')} className="mb-1 bg-orange-700 hover:bg-orange-800 rounded-lg px-2 py-2 text-xs font-black text-left w-full">
+          Save No Invoice Batch ({noInvBatch})
+        </button>
+      )}
       {!group && branchId && branchId !== 'admin' && (
         <a href="/shopee-dashboard" className="mb-2 rounded-lg px-3 py-3 text-center font-black text-sm shadow-lg" style={{ background: 'linear-gradient(135deg, #ff6a00, #ffd200)', color: '#1a1a1a', boxShadow: '0 4px 12px rgba(255,106,0,0.45)' }}>
           SHOPEE

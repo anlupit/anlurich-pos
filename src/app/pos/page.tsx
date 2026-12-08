@@ -113,8 +113,99 @@ export default function POSPage() {
   const [salesOutlet, setSalesOutlet] = useState('sezan');
   const [invoiceType, setInvoiceType] = useState('Sales Invoice');
   const [saving, setSaving] = useState(false);
-  const [batch, setBatch] = useState<any[]>([]);
+  const [batch, setBatch] = useState<any[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try { return JSON.parse(sessionStorage.getItem('pos-batch') || '[]'); } catch { return []; }
+  });
   const savingRef = useRef(false);
+
+  // Keep the batch when switching between POS and No Invoice
+  useEffect(() => {
+    try { sessionStorage.setItem('pos-batch', JSON.stringify(batch)); window.dispatchEvent(new Event('pos-batch-changed')); } catch {}
+  }, [batch]);
+
+  const addToBatch = () => {
+    if (!invoiceNo.trim()) return alert('Enter Invoice No.');
+    const valid = lines.filter((l) => l.partNumber.trim() && l.qty > 0);
+    if (valid.length === 0) return alert('Add at least one item');
+    const branch = (currentBranch() || sessionStorage.getItem('anlurich-auth') || '').toLowerCase();
+    if (!branch || branch === 'unknown') return alert('Branch is missing.');
+    const sale = {
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+      invoiceNo: invoiceNo.trim(),
+      customerName,
+      customerPhone,
+      vehicleType,
+      plateNo,
+      date: new Date().toISOString(),
+      dateTime: saleDateTime,
+      branch,
+      items: valid.map((l, i) => ({
+        itemNo: i + 1,
+        partNumber: l.partNumber,
+        barcode: l.barcode || '',
+        brand: l.brand || '',
+        description: l.description || l.partNumber,
+        qty: l.qty,
+        unit: l.unit,
+        price: l.price,
+        labor: hasLabor ? Number(l.labor || 0) : 0,
+        total: l.qty * l.price + (hasLabor ? Number(l.labor || 0) : 0),
+      })),
+      subtotal,
+      discount: discountAmt,
+      ewt,
+      ewtPercent: lessEwt ? Number(ewtPercent) || 0 : 0,
+      pointsRedeemed: noInvoice ? 0 : redeemPts,
+      noPoints: noInvoice,
+      noInvoice,
+      total: grandTotal,
+      paymentMethod,
+      invoiceType,
+      referenceNo: referenceNo.trim(),
+      cashTender: parseFloat(cashTender) || 0,
+      change: Math.max(0, (parseFloat(cashTender) || 0) - grandTotal),
+      tin,
+      address,
+      paid: paymentMethod === 'Credit' ? paid : true,
+    };
+    setBatch((prev) => [...prev, sale]);
+    clearEntry();
+  };
+
+  const saveBatch = async () => {
+    if (!batch.length) return alert('Add at least one sale to the batch first.');
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      // Split so POS and No Invoice sales go to the correct table
+      const sales = batch.filter((s) => !s.noInvoice);
+      const noInvs = batch.filter((s) => s.noInvoice);
+      const post = async (table: string, rows: any[]) => {
+        if (!rows.length) return;
+        const res = await fetch('/api/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table, rows }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error || table + ' batch save failed');
+        }
+      };
+      await post('sales', sales);
+      await post('no_invoices', noInvs);
+      alert('Batch saved. ' + batch.length + ' sales recorded.');
+      setBatch([]);
+      try { sessionStorage.removeItem('pos-batch'); } catch {}
+    } catch (e: any) {
+      alert('Batch was NOT saved. ' + (e?.message || 'Database error.'));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     const d = new Date();
@@ -775,81 +866,6 @@ export default function POSPage() {
     setShowLetterhead(false);
   };
 
-  const addToBatch = () => {
-    if (!invoiceNo.trim()) return alert('Enter Invoice No.');
-    const valid = lines.filter((l) => l.partNumber.trim() && l.qty > 0);
-    if (valid.length === 0) return alert('Add at least one item');
-    const branch = (currentBranch() || sessionStorage.getItem('anlurich-auth') || '').toLowerCase();
-    if (!branch || branch === 'unknown') return alert('Branch is missing.');
-    const sale = {
-      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-      invoiceNo: invoiceNo.trim(),
-      customerName,
-      customerPhone,
-      vehicleType,
-      plateNo,
-      date: new Date().toISOString(),
-      dateTime: saleDateTime,
-      branch,
-      items: valid.map((l, i) => ({
-        itemNo: i + 1,
-        partNumber: l.partNumber,
-        barcode: l.barcode || '',
-        brand: l.brand || '',
-        description: l.description || l.partNumber,
-        qty: l.qty,
-        unit: l.unit,
-        price: l.price,
-        labor: hasLabor ? Number(l.labor || 0) : 0,
-        total: l.qty * l.price + (hasLabor ? Number(l.labor || 0) : 0),
-      })),
-      subtotal,
-      discount: discountAmt,
-      ewt,
-      ewtPercent: lessEwt ? Number(ewtPercent) || 0 : 0,
-      pointsRedeemed: noInvoice ? 0 : redeemPts,
-      noPoints: noInvoice,
-      noInvoice,
-      total: grandTotal,
-      paymentMethod,
-      invoiceType,
-      referenceNo: referenceNo.trim(),
-      cashTender: parseFloat(cashTender) || 0,
-      change: Math.max(0, (parseFloat(cashTender) || 0) - grandTotal),
-      tin,
-      address,
-      paid: paymentMethod === 'Credit' ? paid : true,
-    };
-    setBatch((prev) => [...prev, sale]);
-    clearEntry();
-  };
-
-  const saveBatch = async () => {
-    if (!batch.length) return alert('Add at least one sale to the batch first.');
-    if (savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    try {
-      const table = noInvoice ? 'no_invoices' : 'sales';
-      const res = await fetch('/api/records', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ table, rows: batch }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || 'Batch save failed');
-      }
-      alert('Batch saved. ' + batch.length + ' sales recorded in one request.');
-      setBatch([]);
-    } catch (e: any) {
-      alert('Batch was NOT saved. ' + (e?.message || 'Database error.'));
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  };
-
   const doPrint = () => {
     setShowLetterhead(false);
     const style = document.createElement('style');
@@ -1089,11 +1105,7 @@ document.title = ' ';
             <button onClick={() => setShowCashCount(true)} className="bg-yellow-600 text-white px-3 py-2 rounded-lg text-sm">Cash Count</button>
             <button onClick={handleSave} disabled={saving} className="flex-1 bg-blue-700 text-white py-2 rounded-lg font-bold disabled:opacity-50">{saving ? 'Saving...' : 'Save Sale'}</button>
             <button onClick={addToBatch} className="bg-teal-700 text-white px-3 py-2 rounded-lg font-bold text-sm">Add to Batch</button>
-            {batch.length > 0 && (
-              <button onClick={saveBatch} disabled={saving} className="bg-green-700 text-white px-3 py-2 rounded-lg font-bold text-sm disabled:opacity-50">
-                Save All ({batch.length})
-              </button>
-            )}
+
           </div>
         </div>
       </div>
