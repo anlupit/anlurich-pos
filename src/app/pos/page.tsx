@@ -775,6 +775,81 @@ export default function POSPage() {
     setShowLetterhead(false);
   };
 
+  const addToBatch = () => {
+    if (!invoiceNo.trim()) return alert('Enter Invoice No.');
+    const valid = lines.filter((l) => l.partNumber.trim() && l.qty > 0);
+    if (valid.length === 0) return alert('Add at least one item');
+    const branch = (currentBranch() || sessionStorage.getItem('anlurich-auth') || '').toLowerCase();
+    if (!branch || branch === 'unknown') return alert('Branch is missing.');
+    const sale = {
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+      invoiceNo: invoiceNo.trim(),
+      customerName,
+      customerPhone,
+      vehicleType,
+      plateNo,
+      date: new Date().toISOString(),
+      dateTime: saleDateTime,
+      branch,
+      items: valid.map((l, i) => ({
+        itemNo: i + 1,
+        partNumber: l.partNumber,
+        barcode: l.barcode || '',
+        brand: l.brand || '',
+        description: l.description || l.partNumber,
+        qty: l.qty,
+        unit: l.unit,
+        price: l.price,
+        labor: hasLabor ? Number(l.labor || 0) : 0,
+        total: l.qty * l.price + (hasLabor ? Number(l.labor || 0) : 0),
+      })),
+      subtotal,
+      discount: discountAmt,
+      ewt,
+      ewtPercent: lessEwt ? Number(ewtPercent) || 0 : 0,
+      pointsRedeemed: noInvoice ? 0 : redeemPts,
+      noPoints: noInvoice,
+      noInvoice,
+      total: grandTotal,
+      paymentMethod,
+      invoiceType,
+      referenceNo: referenceNo.trim(),
+      cashTender: parseFloat(cashTender) || 0,
+      change: Math.max(0, (parseFloat(cashTender) || 0) - grandTotal),
+      tin,
+      address,
+      paid: paymentMethod === 'Credit' ? paid : true,
+    };
+    setBatch((prev) => [...prev, sale]);
+    clearEntry();
+  };
+
+  const saveBatch = async () => {
+    if (!batch.length) return alert('Add at least one sale to the batch first.');
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const table = noInvoice ? 'no_invoices' : 'sales';
+      const res = await fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table, rows: batch }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error || 'Batch save failed');
+      }
+      alert('Batch saved. ' + batch.length + ' sales recorded in one request.');
+      setBatch([]);
+    } catch (e: any) {
+      alert('Batch was NOT saved. ' + (e?.message || 'Database error.'));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
   const doPrint = () => {
     setShowLetterhead(false);
     const style = document.createElement('style');
@@ -1345,82 +1420,7 @@ document.title = ' ';
         const branchName = savedSale.salesOutlet === 'timitsu' ? 'TIMMITSU AUTO PARTS' : savedSale.salesOutlet === 'sezan' ? 'SEZAN BALIWAG AUTO PARTS' : (currentBranch() || '').toUpperCase() + ' AUTO PARTS';
         const ewtAmt = savedSale.ewt || 0;
         const showLaborCol = ['anlurich', 'avenders'].includes(branch) && savedSale.items?.some((it: any) => Number(it.labor || 0) > 0);
-        const addToBatch = () => {
-    if (!invoiceNo.trim()) return alert('Enter Invoice No.');
-    const valid = lines.filter((l) => l.partNumber.trim() && l.qty > 0);
-    if (valid.length === 0) return alert('Add at least one item');
-    const branch = (currentBranch() || sessionStorage.getItem('anlurich-auth') || '').toLowerCase();
-    if (!branch || branch === 'unknown') return alert('Branch is missing.');
-    const sale = {
-      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-      invoiceNo: invoiceNo.trim(),
-      customerName,
-      customerPhone,
-      vehicleType,
-      plateNo,
-      date: new Date().toISOString(),
-      dateTime: saleDateTime,
-      branch,
-      items: valid.map((l, i) => ({
-        itemNo: i + 1,
-        partNumber: l.partNumber,
-        barcode: l.barcode || '',
-        brand: l.brand || '',
-        description: l.description || l.partNumber,
-        qty: l.qty,
-        unit: l.unit,
-        price: l.price,
-        labor: hasLabor ? Number(l.labor || 0) : 0,
-        total: l.qty * l.price + (hasLabor ? Number(l.labor || 0) : 0),
-      })),
-      subtotal,
-      discount: discountAmt,
-      ewt,
-      ewtPercent: lessEwt ? Number(ewtPercent) || 0 : 0,
-      pointsRedeemed: noInvoice ? 0 : redeemPts,
-      noPoints: noInvoice,
-      noInvoice,
-      total: grandTotal,
-      paymentMethod,
-      invoiceType,
-      referenceNo: referenceNo.trim(),
-      cashTender: parseFloat(cashTender) || 0,
-      change: Math.max(0, (parseFloat(cashTender) || 0) - grandTotal),
-      tin,
-      address,
-      paid: paymentMethod === 'Credit' ? paid : true,
-    };
-    setBatch((prev) => [...prev, sale]);
-    clearEntry();
-  };
-
-  const saveBatch = async () => {
-    if (!batch.length) return alert('Add at least one sale to the batch first.');
-    if (savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    try {
-      const table = noInvoice ? 'no_invoices' : 'sales';
-      const res = await fetch('/api/records', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ table, rows: batch }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || 'Batch save failed');
-      }
-      alert('Batch saved. ' + batch.length + ' sales recorded in one request.');
-      setBatch([]);
-    } catch (e: any) {
-      alert('Batch was NOT saved. ' + (e?.message || 'Database error.'));
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  };
-
-  return (
+        return (
           <div className="a5-print hidden print:block font-bold" style={{ fontSize: '9px', lineHeight: 1.1, maxHeight: '250mm', overflow: 'hidden' }}>
             <div className="text-center mb-1">
               <div style={{ fontSize: '14px' }}>{branchName}</div>
