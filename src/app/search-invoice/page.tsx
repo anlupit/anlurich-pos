@@ -18,6 +18,7 @@ export default function SearchInvoicePage() {
   const [invoiceNo, setInvoiceNo] = useState('');
   const [customer, setCustomer] = useState('');
   const [viewing, setViewing] = useState<any>(null);
+  const [selected, setSelected] = useState<string[]>([]);
   const [showDownload, setShowDownload] = useState(false);
   const [downloadAllRecords, setDownloadAllRecords] = useState(false);
   const [dlDateFrom, setDlDateFrom] = useState(`${yearNow}-01-01`);
@@ -40,6 +41,50 @@ export default function SearchInvoicePage() {
     setResults((prev) => prev.filter((s) => s.id !== sale.id));
   };
 
+  const deleteSelected = async () => {
+    const picks = results.filter((s) => selected.includes(s.id));
+    if (!picks.length) return alert('Select at least one invoice.');
+    if (!confirm('Delete ' + picks.length + ' selected invoice(s)?')) return;
+    for (const sale of picks) {
+      const table = sale.noInvoice ? 'no_invoices' : (sale.source === 'bosch' || sale.bosch ? 'bosch_sales' : 'sales');
+      const branch = sale.branch || currentBranch() || '';
+      await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, deleteId: sale.id, branch }) }).catch(() => {});
+    }
+    setResults((prev) => prev.filter((s) => !selected.includes(s.id)));
+    setSelected([]);
+    alert('Deleted ' + picks.length + ' invoice(s).');
+  };
+
+  const reprint = (sale: any) => {
+    const lines = sale.lines || sale.items || [];
+    const rows = lines.map((l: any) => `<tr><td>${l.partNumber || ''}</td><td>${l.description || ''}</td><td>${l.brand || ''}</td><td style="text-align:center">${l.qty || 0}</td><td style="text-align:right">${Number(l.price || 0).toFixed(2)}</td><td style="text-align:right">${Number(l.total || (Number(l.qty||0)*Number(l.price||0))).toFixed(2)}</td></tr>`).join('');
+    const html = `<!doctype html><html><head><title>Reprint ${sale.invoiceNo || ''}</title>
+      <style>
+        @page { size: A5; margin: 12mm; }
+        body { font-family: Arial, sans-serif; font-size: 12px; }
+        h1 { text-align: right; margin: 0 0 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border-bottom: 1px solid #ccc; padding: 4px; }
+        th { background: #e0f2fe; }
+        .tot { text-align: right; font-weight: bold; margin-top: 10px; }
+      </style></head><body>
+      <h1>BILLING STATEMENT</h1>
+      <div><b>Invoice No:</b> ${sale.invoiceNo || ''}</div>
+      <div><b>Date:</b> ${sale.dateTime || sale.date || ''}</div>
+      <div><b>Customer:</b> ${sale.customerName || ''}</div>
+      <div><b>Contact:</b> ${sale.customerPhone || ''}</div>
+      <div><b>Plate:</b> ${sale.plateNo || ''}</div>
+      <table><thead><tr><th>Part No.</th><th>Description</th><th>Brand</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <div class="tot">Grand Total: ₱${Number(sale.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+      <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 400); };</script>
+      </body></html>`;
+    const w = window.open('', '_blank', 'width=800,height=700');
+    if (!w) return alert('Allow pop-ups to print.');
+    w.document.write(html);
+    w.document.close();
+  };
+
   const handleSearch = async () => {
     const branch = currentBranch() || '';
     const [pos, noInv, bosch] = await Promise.all([
@@ -49,6 +94,7 @@ export default function SearchInvoicePage() {
     ]);
     const fresh = [...pos, ...noInv, ...(Array.isArray(bosch) ? bosch : [])];
     const filtered = fresh.filter((s: any) => {
+      if (branch && String(s.branch || '').toLowerCase() !== branch.toLowerCase()) return false;
       const saleDate = String(s.date || s.dateTime || '').slice(0, 10);
       if (dateFrom && saleDate && saleDate < dateFrom) return false;
       if (dateTo && saleDate && saleDate > dateTo) return false;
@@ -62,6 +108,7 @@ export default function SearchInvoicePage() {
       return db.localeCompare(da);
     });
     setResults(filtered);
+    setSelected([]);
     setSearched(true);
   };
 
@@ -294,10 +341,17 @@ export default function SearchInvoicePage() {
       </div>
       {searched && results.length === 0 && <div className="text-center text-gray-500 py-8">No invoices found.</div>}
       {results.length > 0 && (
-        <div className="bg-white rounded-xl shadow overflow-x-auto">
+        <div>
+          <div className="flex justify-end mb-2">
+            <button onClick={deleteSelected} disabled={!selected.length} className="bg-red-600 text-white px-4 py-2 rounded-lg font-bold disabled:opacity-50">
+              Delete Selected ({selected.length})
+            </button>
+          </div>
+          <div className="bg-white rounded-xl shadow overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-teal-500 text-white">
               <tr>
+                <th className="p-2 w-8"><input type="checkbox" checked={results.length > 0 && selected.length === results.length} onChange={(e) => setSelected(e.target.checked ? results.map((s) => s.id) : [])} /></th>
                 <th className="p-2">Date</th>
                 <th className="p-2">Invoice No</th>
                 <th className="p-2">Customer</th>
@@ -309,6 +363,7 @@ export default function SearchInvoicePage() {
             <tbody>
               {results.map((s: any) => (
                 <tr key={s.id} className="border-t">
+                  <td className="p-2 text-center"><input type="checkbox" checked={selected.includes(s.id)} onChange={(e) => setSelected((prev) => e.target.checked ? [...prev, s.id] : prev.filter((id) => id !== s.id))} /></td>
                   <td className="p-2 text-center">{formatDate(s.date)}</td>
                   <td className="p-2 text-center">{s.invoiceNo}</td>
                   <td className="p-2 text-center">{s.customerName || '—'}</td>
@@ -322,6 +377,7 @@ export default function SearchInvoicePage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
       {viewing && (
@@ -388,6 +444,7 @@ export default function SearchInvoicePage() {
               </tbody>
             </table>
             <div className="flex gap-2 justify-end">
+              <button onClick={() => reprint(viewing)} className="bg-green-700 text-white px-4 py-2 rounded font-bold">Re-Print</button>
               <button onClick={async () => {
                 const table = viewing.noInvoice ? 'no_invoices' : 'sales';
                 const branch = viewing.branch || currentBranch() || '';
