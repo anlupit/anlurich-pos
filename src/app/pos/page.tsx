@@ -78,6 +78,7 @@ export default function POSPage() {
   const [plateNo, setPlateNo] = useState('');
   const [invoiceNo, setInvoiceNo] = useState('');
   const [saleDateTime, setSaleDateTime] = useState('');
+  const [saleDate, setSaleDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [showPrintAsk, setShowPrintAsk] = useState(false);
   const [showDaily, setShowDaily] = useState(false);
   const [showCashCount, setShowCashCount] = useState(false);
@@ -137,8 +138,8 @@ export default function POSPage() {
       customerPhone,
       vehicleType,
       plateNo,
-      date: new Date().toISOString(),
-      dateTime: saleDateTime,
+      date: saleDate || new Date().toISOString().slice(0, 10),
+      dateTime: saleDate ? saleDate + ' ' + new Date().toLocaleTimeString() : saleDateTime,
       branch,
       items: valid.map((l, i) => ({
         itemNo: i + 1,
@@ -661,8 +662,8 @@ export default function POSPage() {
         customerPhone,
         vehicleType,
         plateNo,
-        date: new Date().toISOString(),
-        dateTime: saleDateTime,
+        date: saleDate || new Date().toISOString().slice(0, 10),
+        dateTime: saleDate ? saleDate + ' ' + new Date().toLocaleTimeString() : saleDateTime,
         branch: saleBranch,
         items: valid.map((l, i) => {
           const catalog = catalogList().find((p) => String(p.partNumber || '').toLowerCase() === String(l.partNumber || '').toLowerCase() || (l.barcode && String(p.barcode || '').toLowerCase() === String(l.barcode || '').toLowerCase()));
@@ -832,6 +833,7 @@ export default function POSPage() {
   };
 
   const clearEntry = () => {
+    setSaleDate(new Date().toISOString().slice(0, 10));
     setLines([{ id: Date.now().toString(), barcode: '', partNumber: '', description: '', brand: '', qty: 0, unit: 'pcs', price: 0 }]);
     setCustomerName('');
     setCustomerPhone('');
@@ -976,8 +978,9 @@ document.title = ' ';
           )}
         </div>
         <div className="md:col-span-2 text-center">
-          <label className="block text-[18px] font-medium mb-1">Date & Time</label>
-          <input className="w-full border rounded px-3 py-2 bg-gray-50 text-center" value={saleDateTime} readOnly />
+          <label className="block text-[18px] font-medium mb-1">Sale Date</label>
+          <input type="date" className="w-full border rounded px-3 py-2 text-center" value={saleDate} onChange={(e) => setSaleDate(e.target.value)} />
+          <div className="text-xs text-gray-500 mt-1">Change the date to record a past sale</div>
           {!noInvoice && (
           <div className="mt-2">
             <div className="text-xs font-black tracking-wide">TOTAL POINTS</div>
