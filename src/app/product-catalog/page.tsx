@@ -272,6 +272,11 @@ export default function ProductCatalogPage() {
       carModel: text(r, ['Car Model', 'carModel']) || undefined,
       yearModel: text(r, ['Year Model', 'yearModel']) || undefined,
       costPrice,
+      grossPrice: num(r, ['Gross Price', 'grossPrice', 'Gross']),
+      discount1: num(r, ['Discount 1', 'Discount1', 'discount1', 'Disc 1']),
+      discount2: num(r, ['Discount 2', 'Discount2', 'discount2', 'Disc 2']),
+      discount3: num(r, ['Discount 3', 'Discount3', 'discount3', 'Disc 3']),
+      netPrice: num(r, ['Net Price', 'netPrice', 'Net']),
       markupPercent,
       sellingPrice,
     }; }).filter((p) => p.partNumber && p.name);
@@ -358,6 +363,11 @@ export default function ProductCatalogPage() {
       'Car Model': p.carModel || '',
       'Year Model': p.yearModel || '',
       'Cost Price': p.costPrice || p.cost_price || '',
+      'Gross Price': p.grossPrice || '',
+      'Discount 1': p.discount1 || '',
+      'Discount 2': p.discount2 || '',
+      'Discount 3': p.discount3 || '',
+      'Net Price': p.netPrice || '',
       'Mark Up %': p.markupPercent || p.markup_percent || 50,
       'Selling Price': p.sellingPrice || p.selling_price || '',
     }));
@@ -384,6 +394,11 @@ export default function ProductCatalogPage() {
       'Car Model': p.carModel || '',
       'Year Model': p.yearModel || '',
       'Cost Price': p.costPrice ?? '',
+      'Gross Price': p.grossPrice ?? '',
+      'Discount 1': p.discount1 ?? '',
+      'Discount 2': p.discount2 ?? '',
+      'Discount 3': p.discount3 ?? '',
+      'Net Price': p.netPrice ?? '',
       'Mark Up %': p.markupPercent ?? 50,
     }));
     const sheet = XLSX.utils.json_to_sheet(data);
