@@ -51,7 +51,17 @@ export default function SupplierReceiptPage() {
   const [discount2, setDiscount2] = useState('');
   const [discount3, setDiscount3] = useState('');
   const [saving, setSaving] = useState(false);
-  const [batch, setBatch] = useState<any[]>([]);
+  const [batch, setBatch] = useState<any[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try { return JSON.parse(sessionStorage.getItem('supplier-batch') || '[]'); } catch { return []; }
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('supplier-batch', JSON.stringify(batch));
+      window.dispatchEvent(new Event('supplier-batch-changed'));
+    } catch {}
+  }, [batch]);
   const savingRef = useRef(false);
   const [showAddSupplier, setShowAddSupplier] = useState(false);
   const [newSupplier, setNewSupplier] = useState({ name: '', address: '', tin: '', contact: '', phone: '', email: '' });
@@ -331,6 +341,7 @@ export default function SupplierReceiptPage() {
       }
       alert('Batch saved. ' + batch.length + ' supplier invoices recorded in one request.');
       setBatch([]);
+      try { sessionStorage.removeItem('supplier-batch'); } catch {}
     } catch (e: any) {
       alert('Batch was NOT saved. ' + (e?.message || 'Database error.'));
     } finally {
@@ -470,20 +481,7 @@ export default function SupplierReceiptPage() {
           {isSales && <div className="flex justify-between py-2 border-t-2 border-black font-black text-lg"><span>Amount Due (Check)</span><span>{money(amountDue)}</span></div>}
           <button onClick={handleSave} disabled={saving} className="w-full mt-3 bg-blue-700 text-white py-3 rounded-lg font-bold disabled:opacity-60">{saving ? 'SAVING TO SUPABASE...' : 'SAVE INVOICE'}</button>
           <button onClick={addToBatch} className="w-full mt-2 bg-teal-700 text-white py-2 rounded-lg font-bold">Add to Batch</button>
-          {batch.length > 0 && (
-            <div className="mt-2 bg-teal-50 border border-teal-200 rounded p-2">
-              <div className="text-sm font-semibold mb-1">Batch ({batch.length})</div>
-              {batch.map((b) => (
-                <div key={b.id} className="flex justify-between text-xs py-1 border-b border-teal-100">
-                  <span>{b.supplierName} · {b.invoiceNumber}</span>
-                  <button className="text-red-600" onClick={() => setBatch((prev) => prev.filter((x) => x.id !== b.id))}>Remove</button>
-                </div>
-              ))}
-              <button onClick={saveBatch} disabled={saving} className="w-full mt-2 bg-green-700 text-white py-2 rounded font-bold disabled:opacity-60">
-                Save All Batch ({batch.length})
-              </button>
-            </div>
-          )}
+
         </div>
       </div>
 

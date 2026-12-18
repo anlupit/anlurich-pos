@@ -18,7 +18,7 @@ export default function ProductCatalogPage() {
   const [form, setForm] = useState({
     barcode: '', partNumber: '', oemPartNumber: '', brand: '', name: '',
     description: '', category: '', position: '', carMake: '', carModel: '',
-    yearModel: '', costPrice: '', markupPercent: '50', sellingPrice: '', reorderPointQty: '0',
+    yearModel: '', costPrice: '', grossPrice: '', discount1: '', discount2: '', discount3: '', netPrice: '', markupPercent: '50', sellingPrice: '', reorderPointQty: '0',
     lengthCm: '', widthCm: '', heightCm: '', weightKg: '',
   });
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -121,6 +121,11 @@ export default function ProductCatalogPage() {
       carModel: form.carModel || undefined,
       yearModel: form.yearModel || undefined,
       costPrice: form.costPrice ? parseFloat(form.costPrice) : undefined,
+      grossPrice: form.grossPrice ? parseFloat(form.grossPrice) : undefined,
+      discount1: form.discount1 ? parseFloat(form.discount1) : undefined,
+      discount2: form.discount2 ? parseFloat(form.discount2) : undefined,
+      discount3: form.discount3 ? parseFloat(form.discount3) : undefined,
+      netPrice: form.netPrice ? parseFloat(form.netPrice) : undefined,
       markupPercent: form.markupPercent ? parseFloat(form.markupPercent) : undefined,
       sellingPrice: sellingFromMarkup(form.costPrice, form.markupPercent) ? parseFloat(sellingFromMarkup(form.costPrice, form.markupPercent)) : undefined,
       bufferOrderQty: form.bufferOrderQty ? parseFloat(form.bufferOrderQty) : 0,
@@ -134,7 +139,7 @@ export default function ProductCatalogPage() {
     };
     const updated = products.map((p) => (p.id === data.id || String(p.partNumber || '').trim().toLowerCase() === data.partNumber.toLowerCase() ? data : p));
     const next = updated.some((p) => p.id === data.id) ? updated : [...updated, data];
-    const emptyForm = { barcode: '', partNumber: '', oemPartNumber: '', brand: '', name: '', description: '', category: '', position: '', carMake: '', carModel: '', yearModel: '', costPrice: '', markupPercent: '50', sellingPrice: '', bufferOrderQty: '0' };
+    const emptyForm = { barcode: '', partNumber: '', oemPartNumber: '', brand: '', name: '', description: '', category: '', position: '', carMake: '', carModel: '', yearModel: '', costPrice: '', grossPrice: '', discount1: '', discount2: '', discount3: '', netPrice: '', markupPercent: '50', sellingPrice: '', bufferOrderQty: '0' };
     setProducts(next);
     setForm(emptyForm);
     setEditingId(null);
@@ -162,6 +167,11 @@ export default function ProductCatalogPage() {
       carModel: p.carModel || '',
       yearModel: p.yearModel || '',
       costPrice: p.costPrice != null ? Number(p.costPrice).toFixed(2) : '',
+      grossPrice: p.grossPrice != null ? Number(p.grossPrice).toFixed(2) : '',
+      discount1: p.discount1 != null ? String(p.discount1) : '',
+      discount2: p.discount2 != null ? String(p.discount2) : '',
+      discount3: p.discount3 != null ? String(p.discount3) : '',
+      netPrice: p.netPrice != null ? Number(p.netPrice).toFixed(2) : '',
       markupPercent: p.markupPercent != null ? String(p.markupPercent) : '50',
       sellingPrice: p.sellingPrice != null ? Number(p.sellingPrice).toFixed(2) : '',
       bufferOrderQty: p.bufferOrderQty != null ? String(p.bufferOrderQty) : '0',
@@ -448,6 +458,11 @@ export default function ProductCatalogPage() {
           <input className="border rounded px-2 py-1" placeholder="Car Model" list="model-suggestions" value={form.carModel} onChange={(e) => setForm({ ...form, carModel: e.target.value })} />
           <input className="border rounded px-2 py-1" placeholder="Year Model" value={form.yearModel} onChange={(e) => setForm({ ...form, yearModel: e.target.value })} />
           <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Cost Price" value={form.costPrice} onChange={(e) => setForm({ ...form, costPrice: e.target.value, sellingPrice: sellingFromMarkup(e.target.value, form.markupPercent) })} onBlur={() => setForm((f) => ({ ...f, costPrice: f.costPrice ? Number(f.costPrice).toFixed(2) : '', sellingPrice: sellingFromMarkup(f.costPrice, f.markupPercent) }))} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Gross Price" value={form.grossPrice || ''} onChange={(e) => setForm({ ...form, grossPrice: e.target.value })} onBlur={() => setForm((f) => ({ ...f, grossPrice: f.grossPrice ? Number(f.grossPrice).toFixed(2) : '' }))} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 1 %" value={form.discount1 || ''} onChange={(e) => setForm({ ...form, discount1: e.target.value })} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 2 %" value={form.discount2 || ''} onChange={(e) => setForm({ ...form, discount2: e.target.value })} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 3 %" value={form.discount3 || ''} onChange={(e) => setForm({ ...form, discount3: e.target.value })} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Net Price" value={form.netPrice || ''} onChange={(e) => setForm({ ...form, netPrice: e.target.value })} onBlur={() => setForm((f) => ({ ...f, netPrice: f.netPrice ? Number(f.netPrice).toFixed(2) : '' }))} />
           <input type="number" className="border rounded px-2 py-1 text-right" placeholder="Mark Up %" value={form.markupPercent} onChange={(e) => setForm({ ...form, markupPercent: e.target.value })} />
           <div className="border rounded px-3 py-1 bg-gray-100 text-right">
             <div className="text-[10px] text-gray-500">Selling Price</div>
