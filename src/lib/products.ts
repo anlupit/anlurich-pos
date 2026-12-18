@@ -14,6 +14,11 @@ export type Product = {
   quantity?: number;
   location?: string;
   costPrice?: number;
+  grossPrice?: number;
+  discount1?: number;
+  discount2?: number;
+  discount3?: number;
+  netPrice?: number;
   sellingPrice?: number;
   markupPercent?: number;
   bufferOrderQty?: number;
@@ -204,6 +209,11 @@ export async function upsertCatalogFromInvoice(lines: any[]) {
       else if (!existing.name) existing.name = part;
       if (barcode) existing.barcode = barcode;
       if (cost > 0) existing.costPrice = Math.round(cost * 100) / 100;
+      if (l.grossPrice) existing.grossPrice = Math.round(Number(l.grossPrice) * 100) / 100;
+      if (l.discount1 != null) existing.discount1 = Number(l.discount1) || 0;
+      if (l.discount2 != null) existing.discount2 = Number(l.discount2) || 0;
+      if (l.discount3 != null) existing.discount3 = Number(l.discount3) || 0;
+      if (l.netPrice) existing.netPrice = Math.round(Number(l.netPrice) * 100) / 100;
       if (selling) existing.sellingPrice = selling;
       changed.push(existing);
       updated += 1;
@@ -216,6 +226,11 @@ export async function upsertCatalogFromInvoice(lines: any[]) {
         name: l.productName || part,
         description: l.description || undefined,
         costPrice: cost > 0 ? Math.round(cost * 100) / 100 : undefined,
+        grossPrice: l.grossPrice ? Math.round(Number(l.grossPrice) * 100) / 100 : undefined,
+        discount1: l.discount1 != null ? Number(l.discount1) || 0 : undefined,
+        discount2: l.discount2 != null ? Number(l.discount2) || 0 : undefined,
+        discount3: l.discount3 != null ? Number(l.discount3) || 0 : undefined,
+        netPrice: l.netPrice ? Math.round(Number(l.netPrice) * 100) / 100 : undefined,
         sellingPrice: selling,
       };
       products.push(item);
