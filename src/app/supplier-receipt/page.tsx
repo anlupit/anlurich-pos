@@ -51,14 +51,18 @@ export default function SupplierReceiptPage() {
   const [discount2, setDiscount2] = useState('');
   const [discount3, setDiscount3] = useState('');
   const [saving, setSaving] = useState(false);
-  const [batch, setBatch] = useState<any[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try { return JSON.parse(sessionStorage.getItem('supplier-batch') || '[]'); } catch { return []; }
-  });
-
+  const [batch, setBatch] = useState<any[]>([]);
   useEffect(() => {
+    const b = currentBranch() || 'unknown';
     try {
-      sessionStorage.setItem('supplier-batch', JSON.stringify(batch));
+      const saved = JSON.parse(sessionStorage.getItem('supplier-batch-' + b) || '[]');
+      setBatch(Array.isArray(saved) ? saved : []);
+    } catch { setBatch([]); }
+  }, []);
+  useEffect(() => {
+    const b = currentBranch() || 'unknown';
+    try {
+      sessionStorage.setItem('supplier-batch-' + b, JSON.stringify(batch));
       window.dispatchEvent(new Event('supplier-batch-changed'));
     } catch {}
   }, [batch]);
@@ -280,7 +284,7 @@ export default function SupplierReceiptPage() {
     }
   };
 
-  const addToBatch = () => {
+  const addToBatch = async () => {
     if (!supplierName.trim()) return alert('Enter supplier name');
     if (!invoiceNumber.trim()) return alert('Enter invoice number');
     const valid = lines.filter((l) => l.partNumber.trim() && l.qty > 0);
@@ -308,6 +312,8 @@ export default function SupplierReceiptPage() {
       createdAt: new Date().toISOString(),
     };
     setBatch((prev) => [...prev, invoice]);
+    // Update product catalog immediately (barcode, description, prices)
+    upsertCatalogFromInvoice(invoice.lines).catch(() => {});
     setSupplierName('');
     setTerms('');
     setInvoiceNumber('');
@@ -341,7 +347,7 @@ export default function SupplierReceiptPage() {
       }
       alert('Batch saved. ' + batch.length + ' supplier invoices recorded in one request.');
       setBatch([]);
-      try { sessionStorage.removeItem('supplier-batch'); } catch {}
+      try { sessionStorage.removeItem('supplier-batch-' + (currentBranch() || 'unknown')); } catch {}
     } catch (e: any) {
       alert('Batch was NOT saved. ' + (e?.message || 'Database error.'));
     } finally {
