@@ -16,7 +16,7 @@ html, body {
   -webkit-overflow-scrolling: touch;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 767px) {
   body:not(.mobile-app) .page-shell {
     display: block;
     min-width: 100%;

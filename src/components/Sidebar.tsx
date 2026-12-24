@@ -231,7 +231,7 @@ export default function Sidebar() {
     <>
       <button onClick={() => setOpen(true)} className="md:hidden fixed top-2 left-2 z-[80] bg-blue-800 text-white rounded-lg px-3 py-2 font-bold shadow">Menu</button>
       {open && <div onClick={() => setOpen(false)} className="md:hidden fixed inset-0 z-[90] bg-black/40" />}
-      <aside className={`side-menu w-52 h-screen overflow-y-auto bg-gradient-to-b from-blue-500 to-orange-400 text-white p-2 flex flex-col print:hidden md:static md:block shrink-0 ${open ? 'fixed top-0 left-0 z-[100] block' : 'hidden md:flex'}`}>
+      <aside className={`side-menu w-52 shrink-0 h-screen overflow-y-auto bg-gradient-to-b from-blue-500 to-orange-400 text-white p-2 flex flex-col print:hidden md:flex ${open ? 'fixed top-0 left-0 z-[100] flex' : 'hidden md:flex'}`}>
       <button onClick={goDashboard} className="text-left mb-2 bg-blue-800 hover:bg-blue-900 rounded-lg px-3 py-3 w-full">
         <div className="text-lg font-black">Main Page</div>
         <div className="text-sm font-bold opacity-90">{title}</div>
