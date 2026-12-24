@@ -350,28 +350,37 @@ export default function BranchDashboard() {
               <tr>
                 <th className="text-left p-2">Invoice Date</th>
                 <th className="text-left p-2">Invoice No.</th>
-                <th className="text-left p-2">Supplier</th>
+                <th className="text-left p-2">Supplier Name</th>
                 <th className="text-left p-2">Part Number</th>
                 <th className="text-left p-2">Brand</th>
-                <th className="text-left p-2">Description</th>
+                <th className="text-left p-2" style={{ minWidth: '280px' }}>Description</th>
                 <th className="text-center p-2">Qty</th>
+                <th className="text-right p-2">Net Price</th>
+                <th className="text-right p-2">Total Amount</th>
                 <th className="p-2"></th>
               </tr>
             </thead>
             <tbody>
-              {invoiceResults.map((h, i) => (
+              {invoiceResults.map((h, i) => {
+                const net = Number(h.netPrice || h.price || 0);
+                const qty = Number(h.qty || h.quantity || 0);
+                const total = Number(h.total || net * qty || 0);
+                return (
                 <tr key={i} className="border-t">
-                  <td className="p-2">{formatDate(h.invoiceDate)}</td>
+                  <td className="p-2 whitespace-nowrap">{formatDate(h.invoiceDate)}</td>
                   <td className="p-2">{h.invoiceNumber || '—'}</td>
                   <td className="p-2">{h.supplierName || '—'}</td>
                   <td className="p-2">{h.partNumber || '—'}</td>
                   <td className="p-2">{h.brand || '—'}</td>
-                  <td className="p-2">{h.productName || h.description || '—'}</td>
-                  <td className="p-2 text-center">{h.qty || h.quantity || '—'}</td>
+                  <td className="p-2" style={{ minWidth: '280px' }}>{h.description || h.productName || '—'}</td>
+                  <td className="p-2 text-center">{qty || '—'}</td>
+                  <td className="p-2 text-right">{net ? `₱${net.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</td>
+                  <td className="p-2 text-right">{total ? `₱${total.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</td>
                   <td className="p-2 text-center"><button onClick={() => setViewing(invoices.find((inv) => inv.id === h.invoiceId) || { ...h, id: h.invoiceId, lines: [h] })} className="text-blue-600 font-medium">View</button></td>
                 </tr>
-              ))}
-              {invoiceResults.length === 0 && <tr><td colSpan={8} className="p-4 text-center text-gray-400">No supplier invoice items found</td></tr>}
+                );
+              })}
+              {invoiceResults.length === 0 && <tr><td colSpan={10} className="p-4 text-center text-gray-400">No supplier invoice items found</td></tr>}
             </tbody>
           </table>
         </div>
