@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthGuard />
         <div className="page-shell flex min-h-screen">
           <Sidebar />
-          <main className="flex-1 overflow-x-auto overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' }}>{children}</main>
+          <main className="flex-1 overflow-x-auto overflow-y-auto pt-12 md:pt-0" style={{ WebkitOverflowScrolling: 'touch' }}>{children}</main>
         </div>
       </body>
     </html>
