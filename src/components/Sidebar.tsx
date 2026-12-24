@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { adjustStockByItem } from '../lib/branchData';
 
 const MAIN = [
   { href: '/pos', label: 'Sales' },
@@ -10,6 +11,7 @@ const MAIN = [
   { href: '/stock-request', label: 'Stock Request' },
   { href: '/download-reports', label: 'Download Reports' },
   { href: '/employee-salary', label: 'Create Employee Salary' },
+  { href: '/new-salary', label: 'NEW SALARY SYSTEM' },
   { href: '/check-voucher', label: 'Check Voucher' },
   { href: '/mobile', label: 'Phone App Mode' },
 ];
@@ -149,19 +151,44 @@ export default function Sidebar() {
 
   const [invBatch, setInvBatch] = useState(0);
   const [noInvBatch, setNoInvBatch] = useState(0);
+  const [supBatch, setSupBatch] = useState(0);
   const refreshBatch = () => {
     try {
       const rows = JSON.parse(sessionStorage.getItem('pos-batch') || '[]');
       setInvBatch(rows.filter((r: any) => !r.noInvoice).length);
       setNoInvBatch(rows.filter((r: any) => r.noInvoice).length);
     } catch { setInvBatch(0); setNoInvBatch(0); }
+    try {
+      const b = (sessionStorage.getItem('anlurich-auth') || localStorage.getItem('anlurich-branch') || 'unknown').toLowerCase();
+      const sup = JSON.parse(sessionStorage.getItem('supplier-batch-' + b) || '[]');
+      setSupBatch(Array.isArray(sup) ? sup.length : 0);
+    } catch { setSupBatch(0); }
   };
   useEffect(() => {
     refreshBatch();
     const t = setInterval(refreshBatch, 800);
     window.addEventListener('pos-batch-changed', refreshBatch);
-    return () => { clearInterval(t); window.removeEventListener('pos-batch-changed', refreshBatch); };
+    window.addEventListener('supplier-batch-changed', refreshBatch);
+    return () => { clearInterval(t); window.removeEventListener('pos-batch-changed', refreshBatch); window.removeEventListener('supplier-batch-changed', refreshBatch); };
   }, []);
+
+  const saveSupplierBatch = async () => {
+    const b = (sessionStorage.getItem('anlurich-auth') || localStorage.getItem('anlurich-branch') || 'unknown').toLowerCase();
+    const rows = JSON.parse(sessionStorage.getItem('supplier-batch-' + b) || '[]');
+    if (!rows.length) return alert('No supplier invoices in the batch.');
+    if (!confirm('Save ' + rows.length + ' supplier invoice(s) to the database? Stock will be added.')) return;
+    const res = await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'supplier_invoices', rows }) });
+    if (!res.ok) { alert('Save failed. Try again.'); return; }
+    // Add stock for each line
+    for (const inv of rows) {
+      for (const l of (inv.lines || [])) {
+        await adjustStockByItem({ partNumber: l.partNumber, barcode: l.barcode, qty: l.qty }, Number(l.qty || 0), inv.branch, 'supplier-invoice').catch(() => {});
+      }
+    }
+    sessionStorage.removeItem('supplier-batch-' + b);
+    refreshBatch();
+    alert('Saved ' + rows.length + ' supplier invoice(s).');
+  };
 
   const saveSideBatch = async (kind: 'sales' | 'no') => {
     const rows = JSON.parse(sessionStorage.getItem('pos-batch') || '[]');
@@ -218,6 +245,11 @@ export default function Sidebar() {
       {noInvBatch > 0 && (
         <button onClick={() => saveSideBatch('no')} className="mb-1 bg-orange-700 hover:bg-orange-800 rounded-lg px-2 py-2 text-xs font-black text-left w-full">
           Save No Invoice Batch ({noInvBatch})
+        </button>
+      )}
+      {supBatch > 0 && (
+        <button onClick={saveSupplierBatch} className="mb-1 bg-purple-700 hover:bg-purple-800 rounded-lg px-2 py-2 text-xs font-black text-left w-full">
+          SAVE Supplier Invoice Batch ({supBatch})
         </button>
       )}
       {!group && branchId && branchId !== 'admin' && (

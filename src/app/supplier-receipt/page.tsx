@@ -487,7 +487,20 @@ export default function SupplierReceiptPage() {
           {isSales && <div className="flex justify-between py-2 border-t-2 border-black font-black text-lg"><span>Amount Due (Check)</span><span>{money(amountDue)}</span></div>}
           <button onClick={handleSave} disabled={saving} className="w-full mt-3 bg-blue-700 text-white py-3 rounded-lg font-bold disabled:opacity-60">{saving ? 'SAVING TO SUPABASE...' : 'SAVE INVOICE'}</button>
           <button onClick={addToBatch} className="w-full mt-2 bg-teal-700 text-white py-2 rounded-lg font-bold">Add to Batch</button>
-
+          {batch.length > 0 && (
+            <div className="mt-4 border rounded-lg p-3 bg-teal-50">
+              <div className="font-bold text-sm mb-2">Batch ({batch.length} invoice{batch.length === 1 ? '' : 's'})</div>
+              <div className="max-h-40 overflow-auto text-xs space-y-1">
+                {batch.map((inv, i) => (
+                  <div key={inv.id || i} className="flex justify-between items-center bg-white rounded px-2 py-1 border">
+                    <span>{inv.invoiceNumber} — {inv.supplierName} — ₱{Number(inv.grandTotal || 0).toLocaleString()}</span>
+                    <button type="button" onClick={() => setBatch((prev) => prev.filter((_, idx) => idx !== i))} className="text-red-600 font-bold ml-2">X</button>
+                  </div>
+                ))}
+              </div>
+              <button onClick={saveBatch} disabled={saving} className="w-full mt-3 bg-green-700 text-white py-2 rounded-lg font-bold disabled:opacity-60">{saving ? 'Saving...' : 'Save Batch'}</button>
+            </div>
+          )}
         </div>
       </div>
 
