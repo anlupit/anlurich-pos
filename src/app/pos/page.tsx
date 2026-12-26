@@ -715,14 +715,8 @@ export default function POSPage() {
         }).catch(() => {});
       }
 
-      // Avenders POS and No Invoice do not add to the shared catalog. All other branches do.
-      if (!bosch && String(branch || saleBranch).toLowerCase() !== 'avenders') {
-        const result = await upsertCatalogFromSale(valid).catch((err) => {
-          alert('Sale saved, but the new product was not added to the catalog. ' + (err?.message || ''));
-          return null;
-        });
-        if (result?.added) alert(`${result.added} new part${result.added === 1 ? '' : 's'} added to the product catalog.`);
-      }
+      // POS and No Invoice do not add to the product catalog (protect catalog integrity).
+      // Supplier invoices still update the catalog.
       if (bosch) {
         const next = boschCatalog.map((p) => {
           const sold = valid.find((l) => String(l.partNumber || '').toLowerCase() === String(p.partNumber || '').toLowerCase());
