@@ -221,7 +221,9 @@ export default function ProductCatalogPage() {
   };
 
   const deleteAll = async () => {
-    if (!products.length) return;
+    if (!products.length) return alert('Catalog is already empty.');
+    const pin = prompt('Enter passcode to delete ALL product records');
+    if (pin !== 'Guitar88!') { alert('Wrong passcode. Nothing was deleted.'); return; }
     if (!confirm(`Delete ALL ${products.length} products in the catalog? This cannot be undone.`)) return;
     const ids = products.map((p) => p.id);
     setProducts([]);
@@ -229,6 +231,7 @@ export default function ProductCatalogPage() {
     try {
       await Promise.all(ids.map((id) => deleteProduct(id)));
       localStorage.setItem('anlurich-products', JSON.stringify([]));
+      alert('All product records deleted.');
     } catch { alert('Deleted here, but Supabase did not save.'); }
   };
 
@@ -440,6 +443,7 @@ export default function ProductCatalogPage() {
           </label>
           {uploadStatus && <span className="text-sm font-bold text-blue-800">{uploadStatus}</span>}
           <button onClick={deleteSelected} className="bg-red-600 text-white px-4 py-2 rounded-lg text-sm">Delete Selected</button>
+          <button onClick={deleteAll} className="bg-red-800 text-white px-4 py-2 rounded-lg text-sm font-bold">Delete All Record</button>
           <button onClick={generateBarcodes} className="bg-blue-800 text-white px-4 py-2 rounded-lg text-sm">Generate Barcode</button>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); } }} onDoubleClick={(e) => e.stopPropagation()}>
