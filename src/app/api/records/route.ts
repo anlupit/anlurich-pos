@@ -337,7 +337,11 @@ export async function POST(req: Request) {
     const body = await req.json();
     const table = String(body.table || 'supplier_invoices');
     if (!['supplier_invoices', 'sales', 'products', 'inventory', 'customers', 'employees', 'no_invoices', 'expenses', 'customer_points', 'bosch_products', 'bosch_invoices', 'bosch_sales', 'product_images', 'salary', 'employee_profiles', 'employee_salaries', 'payout_summaries', 'lazada_sales', 'shopee_sales'].includes(table)) return NextResponse.json({ ok: false, error: 'Bad table' }, { status: 400 });
-    if (body.migrateOldInvoices) {
+    if (body.action === 'deleteAllProducts' && table === 'products') {
+      const r = await pool.query('DELETE FROM products');
+      return NextResponse.json({ ok: true, deleted: r.rowCount || 0 });
+    }
+        if (body.migrateOldInvoices) {
       const invoices = await pool.query(`SELECT data FROM supplier_invoices`);
       for (const row of invoices.rows) {
         const data = { ...(row.data || {}), branch: 'anlurich' };

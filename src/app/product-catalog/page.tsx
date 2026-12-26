@@ -221,18 +221,24 @@ export default function ProductCatalogPage() {
   };
 
   const deleteAll = async () => {
-    if (!products.length) return alert('Catalog is already empty.');
     const pin = prompt('Enter passcode to delete ALL product records');
-    if (pin !== 'Guitar88!') { alert('Wrong passcode. Nothing was deleted.'); return; }
-    if (!confirm(`Delete ALL ${products.length} products in the catalog? This cannot be undone.`)) return;
-    const ids = products.map((p) => p.id);
-    setProducts([]);
-    setSelected([]);
+    if (pin !== 'Guitat88!') { alert('Wrong passcode. Nothing was deleted.'); return; }
+    if (!confirm('Delete ALL product records from the Neon database? This cannot be undone.')) return;
     try {
-      await Promise.all(ids.map((id) => deleteProduct(id)));
+      const res = await fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table: 'products', action: 'deleteAllProducts' }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.ok === false) throw new Error(body.error || 'Delete failed');
+      setProducts([]);
+      setSelected([]);
       localStorage.setItem('anlurich-products', JSON.stringify([]));
-      alert('All product records deleted.');
-    } catch { alert('Deleted here, but Supabase did not save.'); }
+      alert(`Deleted ${body.deleted || 0} product records from the Neon database.`);
+    } catch (e: any) {
+      alert('Could not delete from the server. ' + (e?.message || 'Check the connection.'));
+    }
   };
 
   const handleExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
