@@ -85,8 +85,14 @@ export async function loadProductsCached(): Promise<Product[]> {
 }
 
 export async function saveProductCloud(product: Product) {
+  const part = String(product.partNumber || '').trim();
+  const name = String(product.name || '').trim();
+  if (!part || !name) {
+    console.warn('Blocked blank product save', product);
+    return null;
+  }
   const { quantity, photoUrl, ...rest } = product as any;
-  const clean = { ...rest, id: String(rest.id || rest.partNumber || Date.now()) };
+  const clean = { ...rest, partNumber: part, name, id: String(rest.id || part || Date.now()) };
   const res = await fetch('/api/records', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
