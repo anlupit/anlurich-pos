@@ -442,7 +442,10 @@ export default function ProductCatalogPage() {
 
   return (
     <div className="min-h-screen p-4 overflow-x-auto">
-      <h1 className="text-xl font-bold text-yellow-600 mb-1">Product Catalog</h1>
+      <div className="flex items-center justify-between mb-1">
+        <h1 className="text-xl font-bold text-yellow-600">Product Catalog</h1>
+        <div className="bg-blue-700 text-white px-4 py-1 rounded-full font-bold text-sm">{products.length} Records</div>
+      </div>
       <div className="text-xs text-gray-500 mb-4">Shared by all branches</div>
 
       <div className="bg-white rounded-xl shadow p-4 mb-4">
