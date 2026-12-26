@@ -432,7 +432,13 @@ export default function ProductCatalogPage() {
     const rows = await res.json().catch(() => []);
     setProducts(Array.isArray(rows) ? rows : []);
   };
-  const filtered = products;
+  const filtered = [...products].sort((a, b) => {
+    const n = String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' });
+    if (n) return n;
+    const pn = String(a.partNumber || '').localeCompare(String(b.partNumber || ''), undefined, { sensitivity: 'base' });
+    if (pn) return pn;
+    return String(a.brand || '').localeCompare(String(b.brand || ''), undefined, { sensitivity: 'base' });
+  });
 
   return (
     <div className="min-h-screen p-4 overflow-x-auto">
