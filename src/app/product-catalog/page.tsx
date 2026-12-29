@@ -35,6 +35,10 @@ export default function ProductCatalogPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    reload();
+  }, []);
+
+  useEffect(() => {
     fetch('/api/records?table=product_images', { cache: 'no-store' })
       .then((r) => r.json())
       .then((rows) => {
@@ -105,6 +109,17 @@ export default function ProductCatalogPage() {
     return String(Math.ceil(raw / 100) * 100);
   };
 
+  const costFromGross = (gross: string, d1: string, d2: string, d3: string) => {
+    const g = parseFloat(gross);
+    if (!g || isNaN(g)) return '';
+    let cost = g;
+    for (const d of [d1, d2, d3]) {
+      const pct = parseFloat(d);
+      if (pct && !isNaN(pct)) cost = cost * (1 - pct / 100);
+    }
+    return cost.toFixed(2);
+  };
+
   const saveProduct = async () => {
     if (!form.partNumber.trim() || !form.name.trim()) return alert('Part Number and Name are required');
     const data: Product = {
@@ -145,8 +160,7 @@ export default function ProductCatalogPage() {
     setEditingId(null);
     try {
       await saveProductCloud(data);
-      await reload().catch(() => {});
-      alert('Product saved to Supabase. All branches can see it.');
+      alert('Product saved. List was not reloaded. Click Search to refresh.');
     } catch (err: any) {
       alert(`Supabase did not save.\n\n${err?.message || 'Check DATABASE_URL in Vercel.'}`);
     }
@@ -166,7 +180,12 @@ export default function ProductCatalogPage() {
       carMake: p.carMake || '',
       carModel: p.carModel || '',
       yearModel: p.yearModel || '',
-      costPrice: p.costPrice != null ? Number(p.costPrice).toFixed(2) : '',
+      costPrice: costFromGross(
+        p.grossPrice != null ? String(p.grossPrice) : '',
+        p.discount1 != null ? String(p.discount1) : '',
+        p.discount2 != null ? String(p.discount2) : '',
+        p.discount3 != null ? String(p.discount3) : ''
+      ) || (p.costPrice != null ? Number(p.costPrice).toFixed(2) : ''),
       grossPrice: p.grossPrice != null ? Number(p.grossPrice).toFixed(2) : '',
       discount1: p.discount1 != null ? String(p.discount1) : '',
       discount2: p.discount2 != null ? String(p.discount2) : '',
@@ -444,7 +463,7 @@ export default function ProductCatalogPage() {
     <div className="min-h-screen p-4 overflow-x-auto">
       <div className="flex items-center justify-between mb-1">
         <h1 className="text-xl font-bold text-yellow-600">Product Catalog</h1>
-        <div className="bg-blue-700 text-white px-4 py-1 rounded-full font-bold text-sm">{products.length} Records</div>
+        <div className="bg-blue-700 text-white px-4 py-1 rounded-full font-bold text-sm">{products.length.toLocaleString()} Records</div>
       </div>
       <div className="text-xs text-gray-500 mb-4">Shared by all branches</div>
 
@@ -491,11 +510,14 @@ export default function ProductCatalogPage() {
           </div>
           <input className="border rounded px-2 py-1" placeholder="Car Model" list="model-suggestions" value={form.carModel} onChange={(e) => setForm({ ...form, carModel: e.target.value })} />
           <input className="border rounded px-2 py-1" placeholder="Year Model" value={form.yearModel} onChange={(e) => setForm({ ...form, yearModel: e.target.value })} />
-          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Cost Price" value={form.costPrice} onChange={(e) => setForm({ ...form, costPrice: e.target.value, sellingPrice: sellingFromMarkup(e.target.value, form.markupPercent) })} onBlur={() => setForm((f) => ({ ...f, costPrice: f.costPrice ? Number(f.costPrice).toFixed(2) : '', sellingPrice: sellingFromMarkup(f.costPrice, f.markupPercent) }))} />
-          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Gross Price" value={form.grossPrice || ''} onChange={(e) => setForm({ ...form, grossPrice: e.target.value })} onBlur={() => setForm((f) => ({ ...f, grossPrice: f.grossPrice ? Number(f.grossPrice).toFixed(2) : '' }))} />
-          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 1 %" value={form.discount1 || ''} onChange={(e) => setForm({ ...form, discount1: e.target.value })} />
-          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 2 %" value={form.discount2 || ''} onChange={(e) => setForm({ ...form, discount2: e.target.value })} />
-          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 3 %" value={form.discount3 || ''} onChange={(e) => setForm({ ...form, discount3: e.target.value })} />
+          <div className="border rounded px-3 py-1 bg-gray-100 text-right">
+            <div className="text-[10px] text-gray-500">Cost Price (calculated)</div>
+            <div className="text-lg font-black leading-none">{form.costPrice ? `₱${Number(form.costPrice).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</div>
+          </div>
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Gross Price" value={form.grossPrice || ''} onChange={(e) => { const g = e.target.value; const c = costFromGross(g, form.discount1, form.discount2, form.discount3); setForm({ ...form, grossPrice: g, costPrice: c, sellingPrice: sellingFromMarkup(c, form.markupPercent) }); }} onBlur={() => setForm((f) => ({ ...f, grossPrice: f.grossPrice ? Number(f.grossPrice).toFixed(2) : '' }))} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 1 %" value={form.discount1 || ''} onChange={(e) => { const d1 = e.target.value; const c = costFromGross(form.grossPrice, d1, form.discount2, form.discount3); setForm({ ...form, discount1: d1, costPrice: c, sellingPrice: sellingFromMarkup(c, form.markupPercent) }); }} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 2 %" value={form.discount2 || ''} onChange={(e) => { const d2 = e.target.value; const c = costFromGross(form.grossPrice, form.discount1, d2, form.discount3); setForm({ ...form, discount2: d2, costPrice: c, sellingPrice: sellingFromMarkup(c, form.markupPercent) }); }} />
+          <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Discount 3 %" value={form.discount3 || ''} onChange={(e) => { const d3 = e.target.value; const c = costFromGross(form.grossPrice, form.discount1, form.discount2, d3); setForm({ ...form, discount3: d3, costPrice: c, sellingPrice: sellingFromMarkup(c, form.markupPercent) }); }} />
           <input type="number" step="0.01" className="border rounded px-2 py-1 text-right" placeholder="Net Price" value={form.netPrice || ''} onChange={(e) => setForm({ ...form, netPrice: e.target.value })} onBlur={() => setForm((f) => ({ ...f, netPrice: f.netPrice ? Number(f.netPrice).toFixed(2) : '' }))} />
           <input type="number" className="border rounded px-2 py-1 text-right" placeholder="Mark Up %" value={form.markupPercent} onChange={(e) => setForm({ ...form, markupPercent: e.target.value })} />
           <div className="border rounded px-3 py-1 bg-gray-100 text-right">
