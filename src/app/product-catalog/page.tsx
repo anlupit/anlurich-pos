@@ -106,7 +106,7 @@ export default function ProductCatalogPage() {
     const m = parseFloat(markup);
     if (!c || isNaN(c) || isNaN(m)) return '';
     const raw = c * (1 + m / 100);
-    return String(Math.ceil(raw / 100) * 100);
+    return String(Math.ceil(raw / 10) * 10);
   };
 
   const costFromGross = (gross: string, d1: string, d2: string, d3: string) => {
@@ -285,7 +285,7 @@ export default function ProductCatalogPage() {
     const newProducts: Product[] = rows.map((r, i) => {
       const costPrice = num(r, ['Cost Price', 'Cost', 'costPrice', 'CostPrice']);
       const markupPercent = num(r, ['Mark Up %', 'Markup', 'Mark Up', 'markupPercent']) ?? 50;
-      const sellingPrice = costPrice ? Math.ceil((costPrice * (1 + markupPercent / 100)) / 100) * 100 : undefined;
+      const sellingPrice = costPrice ? Math.ceil((costPrice * (1 + markupPercent / 100)) / 10) * 10 : undefined;
       return {
       id: Date.now().toString() + i,
       partNumber: text(r, ['Part Number', 'partNumber', 'Part No']),
