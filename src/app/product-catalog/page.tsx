@@ -35,10 +35,6 @@ export default function ProductCatalogPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    reload();
-  }, []);
-
-  useEffect(() => {
     fetch('/api/records?table=product_images', { cache: 'no-store' })
       .then((r) => r.json())
       .then((rows) => {
@@ -550,7 +546,7 @@ export default function ProductCatalogPage() {
           <input className="border rounded px-3 py-2" placeholder="Search product name" value={findName} onChange={(e) => setFindName(e.target.value)} />
           <input className="border rounded px-3 py-2" placeholder="Search description" value={findDesc} onChange={(e) => setFindDesc(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') searchCatalog(); }} />
           <button onClick={searchCatalog} className="bg-blue-700 text-white px-4 py-2 rounded-lg">Search</button>
-          <div className="text-sm text-gray-500 self-center">{filtered.length} shown</div>
+          <div className="text-sm text-gray-500 self-center">{filtered.length > 200 ? `200 of ${filtered.length.toLocaleString()}` : filtered.length.toLocaleString()} shown</div>
         </div>
         <table className="w-full text-sm">
           <thead className="bg-teal-500 text-white">
@@ -567,7 +563,7 @@ export default function ProductCatalogPage() {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((p) => (
+            {filtered.slice(0, 200).map((p) => (
               <tr key={p.id} className="border-t">
                 <td className="p-2"><input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((id) => id !== p.id))} /></td>
                 <td className="p-2 font-medium" style={{ width: '25ch' }} title={p.partNumber}>{p.partNumber}</td>
