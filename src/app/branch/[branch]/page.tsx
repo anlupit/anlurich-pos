@@ -95,7 +95,7 @@ export default function BranchDashboard() {
         setInvoices(cloudInvoices.length ? cloudInvoices : loadInvoices(branchId));
       } catch {}
     };
-    // Do not auto-load full sales, invoices, and product lists. Load only when the user asks.
+    load();
   }, [branchId]);
 
   const saleDay = (s: any) => {
@@ -112,7 +112,7 @@ export default function BranchDashboard() {
     return items.reduce((sum: number, l: any) => sum + Number(l.total || (Number(l.qty || 0) * Number(l.price || 0)) || 0), 0);
   };
   const invoiceAmount = (i: any) => Number(i.grandTotal || i.total || i.amount || 0);
-  const branchSales = sales.filter((s) => !s.branch || String(s.branch).toLowerCase() === branchId.toLowerCase());
+  const branchSales = sales.filter((s) => !s.branch || String(s.branch).toLowerCase() === String(branchId || '').toLowerCase());
   const dailyTotal = branchSales.filter((s) => saleDay(s) === today).reduce((sum, s) => sum + saleAmount(s), 0);
   const monthlyTotal = branchSales.filter((s) => saleDay(s).startsWith(month)).reduce((sum, s) => sum + saleAmount(s), 0);
   const monthInvoices = invoices.filter((i) => String(i.invoiceDate || i.date || i.createdAt || '').slice(0, 7) === month);

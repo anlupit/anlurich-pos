@@ -314,7 +314,8 @@ export async function GET(req: Request) {
     }
     const seen = new Set<string>();
     return NextResponse.json([...rows.map((r) => r.data), ...extra].filter((row) => {
-      if (branch && table !== 'products' && String(row?.branch || '').toLowerCase() !== String(branch).toLowerCase()) return false;
+      // Branch-specific tables are already scoped. Do not drop rows that lack a branch field.
+      if (branch && table !== 'products' && !branchTable && String(row?.branch || '').toLowerCase() !== String(branch).toLowerCase()) return false;
       const id = String(row?.id || JSON.stringify(row));
       if (seen.has(id)) return false;
       seen.add(id);
