@@ -239,6 +239,36 @@ export default function EmployeeSalaryPage() {
     img.src = URL.createObjectURL(file);
   };
 
+  const editEmployee = (e: any) => {
+    setForm({
+      name: e.name || '',
+      position: e.position || '',
+      rateType: e.rateType || 'daily',
+      started: e.started || '',
+      dailyRate: e.dailyRate || '',
+      address: e.address || '',
+      birthdate: e.birthdate || '',
+      phone: e.phone || '',
+      dailyAllowance: e.dailyAllowance || '',
+      email: e.email || '',
+      payoutType: e.payoutType || '',
+      accountNumber: e.accountNumber || '',
+      sssNo: e.sssNo || '',
+      sssAmount: e.sssAmount || '',
+      philhealthNo: e.philhealthNo || '',
+      philhealthAmount: e.philhealthAmount || '',
+      pagibigNo: e.pagibigNo || '',
+      pagibigAmount: e.pagibigAmount || '',
+      emergencyName: e.emergencyName || '',
+      emergencyPhone: e.emergencyPhone || '',
+      photo: e.photo || '',
+      payout: e.payout || 'weekly',
+      cashAdvanceTotal: e.cashAdvanceTotal || '',
+    });
+    setEditingId(e.id);
+    setShowAdd(true);
+  };
+
   const deleteEmployee = async (e: any) => {
     const pin = prompt('Enter delete password');
     if (pin !== 'anlupit') { alert('Wrong password.'); return; }
@@ -505,6 +535,7 @@ export default function EmployeeSalaryPage() {
                   <th className="p-1 text-left">Birthday</th>
                   <th className="p-1 text-left">Emergency Contact</th>
                   <th className="p-1 text-left">Emergency No.</th>
+                  <th className="p-1"></th>
                 </tr>
               </thead>
               <tbody>
@@ -518,9 +549,10 @@ export default function EmployeeSalaryPage() {
                     <td className="p-1">{formatDate(e.birthdate)}</td>
                     <td className="p-1">{e.emergencyName || '—'}</td>
                     <td className="p-1">{e.emergencyPhone || '—'}</td>
+                    <td className="p-1 text-right whitespace-nowrap"><button onMouseDown={(ev) => { ev.stopPropagation(); editEmployee(e); }} className="text-blue-700 text-xs mr-2">Edit</button><button onMouseDown={(ev) => { ev.stopPropagation(); deleteEmployee(e); }} className="text-red-600 font-bold text-xs">X</button></td>
                   </tr>
                 ))}
-                {employees.filter(e => e.name.toLowerCase().includes(searchName.toLowerCase())).length === 0 && <tr><td colSpan={8} className="p-2 text-gray-400">No match</td></tr>}
+                {employees.filter(e => e.name.toLowerCase().includes(searchName.toLowerCase())).length === 0 && <tr><td colSpan={9} className="p-2 text-gray-400">No match</td></tr>}
               </tbody>
             </table>
           </div>
@@ -542,6 +574,7 @@ export default function EmployeeSalaryPage() {
                 <th className="p-2 text-left">Birthday</th>
                 <th className="p-2 text-left">Contact in case of Emergency</th>
                 <th className="p-2 text-left">Emergency Contact Number</th>
+                <th className="p-2"></th>
               </tr>
             </thead>
             <tbody>
@@ -555,9 +588,10 @@ export default function EmployeeSalaryPage() {
                   <td className="p-2">{formatDate(e.birthdate)}</td>
                   <td className="p-2">{e.emergencyName || '—'}</td>
                   <td className="p-2">{e.emergencyPhone || '—'}</td>
+                  <td className="p-2 text-right whitespace-nowrap"><button onClick={(ev) => { ev.stopPropagation(); editEmployee(e); }} className="text-blue-700 mr-3">Edit</button><button onClick={(ev) => { ev.stopPropagation(); deleteEmployee(e); }} className="text-red-600 font-bold">X</button></td>
                 </tr>
               ))}
-              {employees.length === 0 && <tr><td colSpan={8} className="p-4 text-center text-gray-400">No employees</td></tr>}
+              {employees.length === 0 && <tr><td colSpan={9} className="p-4 text-center text-gray-400">No employees</td></tr>}
             </tbody>
           </table>
         </div>
