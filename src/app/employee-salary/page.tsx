@@ -77,6 +77,9 @@ export default function EmployeeSalaryPage() {
   const [loadNote, setLoadNote] = useState('');
   const [form, setForm] = useState<any>({ name: '', position: '', rateType: 'daily', started: '', dailyRate: '', address: '', birthdate: '', phone: '', dailyAllowance: '', email: '', payoutType: '', accountNumber: '', sssNo: '', sssAmount: '', philhealthNo: '', philhealthAmount: '', pagibigNo: '', pagibigAmount: '', emergencyName: '', emergencyPhone: '', photo: '', payout: 'weekly', cashAdvanceTotal: '' });
   const [showAdd, setShowAdd] = useState(false);
+  const [showList, setShowList] = useState(false);
+  const [searchName, setSearchName] = useState('');
+  const [showSuggest, setShowSuggest] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [show13th, setShow13th] = useState(false);
@@ -467,13 +470,77 @@ export default function EmployeeSalaryPage() {
         sessionStorage.setItem(`employee-${e.id}`, JSON.stringify({ ...e, photo: '' }));
         window.location.href = `/employee-profile?id=${e.id}`;
       }} className="bg-green-700 text-white px-4 py-2 rounded-lg text-sm mb-4 ml-2 font-bold">Create Salary</button>
+      <button onClick={() => setShowList(true)} className="bg-teal-600 text-white px-4 py-2 rounded-lg text-sm mb-4 ml-2 font-bold">Show Employee List</button>
+
+      <div className="relative mb-4">
+        <input className="border rounded-lg px-3 py-2 w-full max-w-md" placeholder="Search employee name" value={searchName} onChange={(e) => { setSearchName(e.target.value); setShowSuggest(true); }} onFocus={() => setShowSuggest(true)} onBlur={() => setTimeout(() => setShowSuggest(false), 200)} />
+        {showSuggest && searchName.trim() && (
+          <div className="absolute z-10 bg-white border rounded-lg shadow mt-1 w-full max-w-2xl max-h-64 overflow-y-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-gray-100 sticky top-0">
+                <tr>
+                  <th className="p-1 text-left">Date Hired</th>
+                  <th className="p-1 text-left">Name</th>
+                  <th className="p-1 text-left">Contact</th>
+                  <th className="p-1 text-left">Birthday</th>
+                  <th className="p-1 text-left">Emergency Contact</th>
+                  <th className="p-1 text-left">Emergency No.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {employees.filter(e => e.name.toLowerCase().includes(searchName.toLowerCase())).slice(0, 10).map(e => (
+                  <tr key={e.id} onMouseDown={() => { setSelectedId(e.id); setSearchName(e.name); setShowSuggest(false); setShowList(true); }} className="border-t hover:bg-blue-50 cursor-pointer">
+                    <td className="p-1">{e.started || '—'}</td>
+                    <td className="p-1 font-medium">{e.name}</td>
+                    <td className="p-1">{e.phone || '—'}</td>
+                    <td className="p-1">{e.birthdate || '—'}</td>
+                    <td className="p-1">{e.emergencyName || '—'}</td>
+                    <td className="p-1">{e.emergencyPhone || '—'}</td>
+                  </tr>
+                ))}
+                {employees.filter(e => e.name.toLowerCase().includes(searchName.toLowerCase())).length === 0 && <tr><td colSpan={6} className="p-2 text-gray-400">No match</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <div className="bg-white rounded-xl shadow p-4 mb-4 flex flex-col gap-2">
-        {employees.map((e) => (
+        {employees.filter(e => !searchName || e.name.toLowerCase().includes(searchName.toLowerCase())).map((e) => (
           <button key={e.id} onClick={() => setSelectedId(e.id)} className={`text-left border rounded-lg px-4 py-2 font-medium ${selectedId === e.id ? 'bg-blue-100 border-blue-400' : 'bg-slate-100 hover:bg-blue-50'}`}>{e.name}</button>
         ))}
         {employees.length === 0 && <div className="text-gray-400 text-center p-4">No employees found. Click Add Employee.</div>}
       </div>
+
+      {showList && (
+        <div className="bg-white rounded-xl shadow overflow-x-auto mb-4">
+          <table className="w-full text-sm">
+            <thead className="bg-teal-500 text-white">
+              <tr>
+                <th className="p-2 text-left">Date Hired</th>
+                <th className="p-2 text-left">Employee Name</th>
+                <th className="p-2 text-left">Contact Number</th>
+                <th className="p-2 text-left">Birthday</th>
+                <th className="p-2 text-left">Contact in case of Emergency</th>
+                <th className="p-2 text-left">Emergency Contact Number</th>
+              </tr>
+            </thead>
+            <tbody>
+              {employees.filter(e => !searchName || e.name.toLowerCase().includes(searchName.toLowerCase())).map((e) => (
+                <tr key={e.id} className="border-t">
+                  <td className="p-2">{e.started || '—'}</td>
+                  <td className="p-2 font-medium">{e.name}</td>
+                  <td className="p-2">{e.phone || '—'}</td>
+                  <td className="p-2">{e.birthdate || '—'}</td>
+                  <td className="p-2">{e.emergencyName || '—'}</td>
+                  <td className="p-2">{e.emergencyPhone || '—'}</td>
+                </tr>
+              ))}
+              {employees.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-gray-400">No employees</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {showAdd && <div className="bg-white rounded-xl shadow p-6 mb-4">
         <button onClick={() => setShowAdd(false)} className="text-sm text-blue-600 mb-3">← Back to Employee Dashboard</button>
