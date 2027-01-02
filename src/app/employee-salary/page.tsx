@@ -104,7 +104,7 @@ export default function EmployeeSalaryPage() {
   }, []);
 
   useEffect(() => {
-    if (!unlocked || !branch || !showList) return;
+    if (!unlocked || !branch || (!showList && !searchName.trim())) return;
     Promise.all([
       fetch(`/api/records?table=employee_profiles&branch=${branch}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => []),
       fetch(`/api/records?table=employees&branch=${branch}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => []),
@@ -142,7 +142,7 @@ export default function EmployeeSalaryPage() {
         }
       }
     });
-  }, [unlocked, branch, showList]);
+  }, [unlocked, branch, showList, searchName]);
 
   const unlock = () => {
     const b = branch || currentBranch() || '';
