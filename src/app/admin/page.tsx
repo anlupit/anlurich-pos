@@ -91,6 +91,18 @@ export default function AdminDashboard() {
     return { ...b, daily, monthly, ytd };
   });
 
+  const saleGross = (s: any) => Number(s.total || s.grandTotal || s.amount || 0);
+  const grossStats = BRANCHES.map((b) => {
+    const bSales = sales.filter((s) => !s.branch || String(s.branch).toLowerCase() === b.id);
+    const daily = bSales.filter((s) => String(s.date || s.dateTime || '').startsWith(today)).reduce((sum, s) => sum + saleGross(s), 0);
+    const monthly = bSales.filter((s) => String(s.date || s.dateTime || '').startsWith(month)).reduce((sum, s) => sum + saleGross(s), 0);
+    const ytd = bSales.filter((s) => String(s.date || s.dateTime || '').startsWith(year)).reduce((sum, s) => sum + saleGross(s), 0);
+    return { ...b, daily, monthly, ytd };
+  });
+  const grandGrossDaily = grossStats.reduce((sum, b) => sum + b.daily, 0);
+  const grandGrossMonthly = grossStats.reduce((sum, b) => sum + b.monthly, 0);
+  const grandGrossYTD = grossStats.reduce((sum, b) => sum + b.ytd, 0);
+
   const grandDaily = branchStats.reduce((sum, b) => sum + b.daily, 0);
   const grandMonthly = branchStats.reduce((sum, b) => sum + b.monthly, 0);
   const grandYTD = branchStats.reduce((sum, b) => sum + b.ytd, 0);
@@ -158,6 +170,37 @@ export default function AdminDashboard() {
         <h2 className="font-semibold mb-2">Announcement</h2>
         <textarea className="w-full border rounded-lg px-3 py-2" rows={3} placeholder="Post an announcement to the index page" value={newAnnouncement} onChange={(e) => setNewAnnouncement(e.target.value)} />
         <button onClick={postAnnouncement} className="mt-2 bg-blue-700 text-white px-4 py-2 rounded-lg">Post</button>
+      </div>
+
+      <div className="bg-white rounded-xl shadow p-5 mb-6">
+        <h2 className="font-semibold mb-1">Gross Sales by Branch</h2>
+        <p className="text-xs text-gray-500 mb-3">Total sales amount (POS, No Invoice, Bosch) per branch.</p>
+        <table className="w-full text-sm">
+          <thead className="bg-gray-100">
+            <tr>
+              <th className="text-left p-2">Branch</th>
+              <th className="text-right p-2">Daily Sales</th>
+              <th className="text-right p-2">Monthly Sales</th>
+              <th className="text-right p-2">Year to Date Sales</th>
+            </tr>
+          </thead>
+          <tbody>
+            {grossStats.map((b) => (
+              <tr key={b.id} className="border-t">
+                <td className="p-2">{b.name}</td>
+                <td className="p-2 text-right">{money(b.daily)}</td>
+                <td className="p-2 text-right">{money(b.monthly)}</td>
+                <td className="p-2 text-right">{money(b.ytd)}</td>
+              </tr>
+            ))}
+            <tr className="border-t-2 font-bold bg-gray-50">
+              <td className="p-2">GRAND TOTAL</td>
+              <td className="p-2 text-right">{money(grandGrossDaily)}</td>
+              <td className="p-2 text-right">{money(grandGrossMonthly)}</td>
+              <td className="p-2 text-right">{money(grandGrossYTD)}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div className="bg-white rounded-xl shadow p-5 mb-6">
