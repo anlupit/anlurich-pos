@@ -8,6 +8,17 @@ const formatDate = (iso: string) => {
   if (isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 };
+
+const yearsOfService = (started: string) => {
+  if (!started) return '—';
+  const d = new Date(started + (started.includes('T') ? '' : 'T00:00:00'));
+  if (isNaN(d.getTime())) return '—';
+  const now = new Date();
+  let years = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) years--;
+  return years < 0 ? '0' : String(years);
+};
 import { currentBranch } from '../../lib/branchData';
 
 const PASSWORDS: Record<string, string> = {
@@ -488,6 +499,8 @@ export default function EmployeeSalaryPage() {
                 <tr>
                   <th className="p-1 text-left">Date Hired</th>
                   <th className="p-1 text-left">Name</th>
+                  <th className="p-1 text-left">Position</th>
+                  <th className="p-1 text-left">Years of Service</th>
                   <th className="p-1 text-left">Contact</th>
                   <th className="p-1 text-left">Birthday</th>
                   <th className="p-1 text-left">Emergency Contact</th>
@@ -499,13 +512,15 @@ export default function EmployeeSalaryPage() {
                   <tr key={e.id} onMouseDown={() => { setSelectedId(e.id); setSearchName(e.name); setShowSuggest(false); setShowList(true); }} className="border-t hover:bg-blue-50 cursor-pointer">
                     <td className="p-1">{formatDate(e.started)}</td>
                     <td className="p-1 font-medium">{e.name}</td>
+                    <td className="p-1">{e.position || '—'}</td>
+                    <td className="p-1">{yearsOfService(e.started)}</td>
                     <td className="p-1">{e.phone || '—'}</td>
                     <td className="p-1">{formatDate(e.birthdate)}</td>
                     <td className="p-1">{e.emergencyName || '—'}</td>
                     <td className="p-1">{e.emergencyPhone || '—'}</td>
                   </tr>
                 ))}
-                {employees.filter(e => e.name.toLowerCase().includes(searchName.toLowerCase())).length === 0 && <tr><td colSpan={6} className="p-2 text-gray-400">No match</td></tr>}
+                {employees.filter(e => e.name.toLowerCase().includes(searchName.toLowerCase())).length === 0 && <tr><td colSpan={8} className="p-2 text-gray-400">No match</td></tr>}
               </tbody>
             </table>
           </div>
@@ -526,6 +541,8 @@ export default function EmployeeSalaryPage() {
               <tr>
                 <th className="p-2 text-left">Date Hired</th>
                 <th className="p-2 text-left">Employee Name</th>
+                <th className="p-2 text-left">Position</th>
+                <th className="p-2 text-left">Years of Service</th>
                 <th className="p-2 text-left">Contact Number</th>
                 <th className="p-2 text-left">Birthday</th>
                 <th className="p-2 text-left">Contact in case of Emergency</th>
@@ -537,13 +554,15 @@ export default function EmployeeSalaryPage() {
                 <tr key={e.id} className="border-t">
                   <td className="p-2">{formatDate(e.started)}</td>
                   <td className="p-2 font-medium">{e.name}</td>
+                  <td className="p-2">{e.position || '—'}</td>
+                  <td className="p-2">{yearsOfService(e.started)}</td>
                   <td className="p-2">{e.phone || '—'}</td>
                   <td className="p-2">{formatDate(e.birthdate)}</td>
                   <td className="p-2">{e.emergencyName || '—'}</td>
                   <td className="p-2">{e.emergencyPhone || '—'}</td>
                 </tr>
               ))}
-              {employees.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-gray-400">No employees</td></tr>}
+              {employees.length === 0 && <tr><td colSpan={8} className="p-4 text-center text-gray-400">No employees</td></tr>}
             </tbody>
           </table>
         </div>
