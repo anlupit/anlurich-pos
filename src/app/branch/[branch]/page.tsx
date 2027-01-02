@@ -51,10 +51,17 @@ export default function BranchDashboard() {
         const [posSales, noInvSales, boschSalesRes] = await Promise.all([
           loadSalesCloud(branchId).catch(() => []),
           loadNoInvoicesCloud(branchId).catch(() => []),
-          fetch(`/api/records?table=bosch_sales&branch=${branchId}`, { cache: 'no-store' }).then(r => r.json()).catch(() => []),
+          fetch(`/api/records?table=bosch_sales&branch=${branchId}&limit=20000`, { cache: 'no-store' }).then(r => r.json()).catch(() => []),
         ]);
         const boschSales = Array.isArray(boschSalesRes) ? boschSalesRes : [];
-        const cloudSales = [...posSales, ...noInvSales, ...boschSales];
+        let cloudSales = [...posSales, ...noInvSales, ...boschSales];
+        // If branch table is empty, also check the shared sales table
+        if (!cloudSales.length) {
+          const shared = await fetch(`/api/records?table=sales&limit=20000`, { cache: 'no-store' }).then(r => r.json()).catch(() => []);
+          const sharedNo = await fetch(`/api/records?table=no_invoices&limit=20000`, { cache: 'no-store' }).then(r => r.json()).catch(() => []);
+          const all = [...(Array.isArray(shared) ? shared : []), ...(Array.isArray(sharedNo) ? sharedNo : [])];
+          cloudSales = all.filter((s: any) => !s.branch || String(s.branch).toLowerCase() === branchId.toLowerCase());
+        }
         setSales(cloudSales.length ? cloudSales : loadSales(branchId));
         const prods = await loadProductsCloud().catch(() => loadProducts());
         const stockRowsRes = await fetch(`/api/records?table=inventory&branch=${branchId}`, { cache: 'no-store' }).catch(() => null);
@@ -65,7 +72,11 @@ export default function BranchDashboard() {
           if (s.productId) byId.set(String(s.productId), Number(s.qty || 0));
           if (s.partNumber) byPart.set(String(s.partNumber).toLowerCase(), Number(s.qty || 0));
         });
-        const invoicesForStock = await loadInvoicesCloud(branchId).catch(() => []);
+        let invoicesForStock = await loadInvoicesCloud(branchId).catch(() => []);
+        if (!Array.isArray(invoicesForStock) || !invoicesForStock.length) {
+          const sharedInv = await fetch(`/api/records?table=supplier_invoices&limit=20000`, { cache: 'no-store' }).then(r => r.json()).catch(() => []);
+          invoicesForStock = (Array.isArray(sharedInv) ? sharedInv : []).filter((i: any) => !i.branch || String(i.branch).toLowerCase() === branchId.toLowerCase());
+        }
         const received = new Map<string, number>();
         (Array.isArray(invoicesForStock) ? invoicesForStock : []).forEach((inv: any) => {
           (inv.lines || []).forEach((line: any) => {
@@ -117,8 +128,14 @@ export default function BranchDashboard() {
   const dailyTotal = branchSales.filter((s) => saleDay(s) === today).reduce((sum, s) => sum + saleAmount(s), 0);
   const monthlyTotal = branchSales.filter((s) => saleDay(s).startsWith(month)).reduce((sum, s) => sum + saleAmount(s), 0);
   const monthInvoices = invoices.filter((i) => String(i.invoiceDate || i.date || i.createdAt || '').slice(0, 7) === month);
-  const totalDrPurchases = monthInvoices.filter((i) => String(i.invoiceType || '').toLowerCase().includes('dr')).reduce((sum, i) => sum + invoiceAmount(i), 0);
-  const totalSiPurchases = monthInvoices.filter((i) => String(i.invoiceType || '').toLowerCase().includes('sales')).reduce((sum, i) => sum + invoiceAmount(i), 0);
+  const totalDrPurchases = monthInvoices.filter((i) => {
+    const t = String(i.invoiceType || i.type || '').toLowerCase();
+    return t.includes('dr') || t.includes('delivery');
+  }).reduce((sum, i) => sum + invoiceAmount(i), 0);
+  const totalSiPurchases = monthInvoices.filter((i) => {
+    const t = String(i.invoiceType || i.type || '').toLowerCase();
+    return t.includes('sales') || t.includes('si') || t === 'sales invoice';
+  }).reduce((sum, i) => sum + invoiceAmount(i), 0);
 
   const searchInvoices = async () => {
     try {

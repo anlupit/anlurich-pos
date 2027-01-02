@@ -309,7 +309,7 @@ export async function GET(req: Request) {
       if (brand) { legacyValues.push(`%${brand}%`); legacyWhere.push(`data::text ILIKE $${legacyValues.length}`); }
       if (invoiceNo) { legacyValues.push(`%${invoiceNo}%`); legacyWhere.push(`invoice_number ILIKE $${legacyValues.length}`); }
       if (supplier) { legacyValues.push(`%${supplier}%`); legacyWhere.push(`supplier_name ILIKE $${legacyValues.length}`); }
-      const legacy = await pool.query(`SELECT data FROM ${table} WHERE ${legacyWhere.join(' AND ')} ORDER BY updated_at DESC LIMIT 1000`, legacyValues).catch(() => ({ rows: [] }));
+      const legacy = await pool.query(`SELECT data FROM ${table} WHERE ${legacyWhere.join(' AND ')} ORDER BY updated_at DESC LIMIT 20000`, legacyValues).catch(() => ({ rows: [] }));
       extra = legacy.rows.map((r: any) => r.data).filter((row: any) => String(row?.branch || '').toLowerCase() === String(branch || '').toLowerCase());
     }
     const seen = new Set<string>();
