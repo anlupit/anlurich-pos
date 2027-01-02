@@ -386,7 +386,7 @@ export default function EmployeeProfilePage() {
       <div className="bg-white rounded-b-xl shadow p-4 mb-4">
         <button onClick={() => (window.location.href = '/employee-salary')} className="bg-slate-600 text-white px-4 py-2 rounded-lg mb-3">← Back to Employee Salary</button>
         <h1 className="text-3xl font-black text-[#1e3a8a] mb-4">Employee Profile</h1>
-        <div className="grid gap-3 text-base overflow-x-auto" style={{ gridTemplateColumns: '1.8fr 1fr 1.2fr', minWidth: '900px' }}>
+        <div className="grid gap-3 text-base overflow-x-auto" style={{ gridTemplateColumns: '1.5fr 1fr', minWidth: '900px' }}>
           <div className="border rounded-xl p-3 min-w-0 bg-white">
             <div className="font-bold text-lg mb-2">1. Employee Information</div>
             <div className="flex justify-between items-start mb-2">
@@ -459,47 +459,6 @@ export default function EmployeeProfilePage() {
               </table>
             </div>
             </>)}
-          </div>
-          <div className="border rounded-xl p-3 min-w-0">
-            <div className="font-bold text-lg mb-2">2. Payroll Adjustments</div>
-            <div className="flex items-center gap-2 flex-wrap mb-2">
-              <label className="text-sm">From <input type="date" className="border rounded px-2 py-1" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPresentDates([]); }} /> To <input type="date" className="border rounded px-2 py-1" value={toDate} onChange={(e) => { setToDate(e.target.value); setPresentDates([]); }} /></label>
-              {['Cash', 'Gcash', 'Gotym', 'Bank Transfer'].map((type) => (
-                <div key={type} className="text-sm">
-                  <label className="flex items-center gap-1"><input type="checkbox" checked={employee.payoutType === type} onChange={() => setEmployee({ ...employee, payoutType: type })} /> {type}</label>
-                  {type !== 'Cash' && employee.payoutType === type && <input className="border rounded w-28 px-1 py-0.5 mt-1 block" placeholder="Account no." value={employee.accountNumber || ''} onChange={(e) => setEmployee({ ...employee, accountNumber: e.target.value })} />}
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-col gap-1">
-              {(() => {
-                const start = new Date(`${fromDate}T00:00:00`);
-                const end = new Date(`${toDate}T00:00:00`);
-                if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
-                const count = Math.min(31, Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1));
-                return Array.from({ length: count }, (_, i) => {
-                const date = new Date(start);
-                date.setDate(date.getDate() + i);
-                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-                const label = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-                return <div key={key} className="flex items-center gap-2 text-sm">
-                  <label className="flex items-center gap-1"><input type="checkbox" checked={presentDates.includes(key)} onChange={(e) => { setPresentDates((prev) => e.target.checked ? [...prev, key] : prev.filter((d) => d !== key)); if (!e.target.checked && halfDate === key) setHalfDate(''); }} />{label}</label>
-                  {presentDates.includes(key) && <label className="flex items-center gap-1 text-xs text-orange-700"><input type="radio" name="halfday" checked={halfDate === key} onChange={() => setHalfDate(key)} />Half day</label>}
-                </div>;
-              });
-              })()}
-            </div>
-            <label className="flex items-center gap-2 text-sm mt-3"><input type="checkbox" checked={showOvertime} onChange={(e) => { setShowOvertime(e.target.checked); if (!e.target.checked) setOvertime(0); }} /> Overtime Hours {showOvertime && <input className="border rounded w-20 px-2 py-1" value={overtime || ''} onChange={(e) => setOvertime(parseFloat(e.target.value) || 0)} />}</label>
-            <label className="flex items-center gap-2 text-sm mt-1"><input type="checkbox" checked={showAdvance} onChange={(e) => { setShowAdvance(e.target.checked); if (!e.target.checked) setAdvanceRequest(0); }} /> Cash Advance Request {showAdvance && <input className="border rounded w-20 px-2 py-1" value={advanceRequest || ''} onChange={(e) => setAdvanceRequest(parseFloat(e.target.value) || 0)} />}</label>
-            <label className="flex items-center gap-2 text-sm mt-1 flex-wrap"><input type="checkbox" checked={showIncentive} onChange={(e) => { setShowIncentive(e.target.checked); if (!e.target.checked) { setIncentive(0); setIncentiveDetails(''); } }} /> Incentive Bonus {showIncentive && <><input className="border rounded w-20 px-2 py-1" placeholder="Amount" value={incentive || ''} onChange={(e) => setIncentive(parseFloat(e.target.value) || 0)} /><input className="border rounded w-28 px-2 py-1" placeholder="Details" value={incentiveDetails} onChange={(e) => setIncentiveDetails(e.target.value)} /></>}</label>
-            <label className="flex items-center gap-2 text-sm mt-1"><input type="checkbox" checked={showCommission} onChange={(e) => { setShowCommission(e.target.checked); if (!e.target.checked) { setCommission(0); setCommissionDetails(""); } }} /> Monthly Commission {showCommission && <><input className="border rounded w-20 px-2 py-1" value={commission || ''} onChange={(e) => setCommission(parseFloat(e.target.value) || 0)} /><input className="border rounded w-28 px-2 py-1" placeholder="Details" value={commissionDetails} onChange={(e) => setCommissionDetails(e.target.value)} /></>}</label>
-            <label className="flex items-center gap-2 text-sm mt-1"><input type="checkbox" checked={showHoliday} onChange={(e) => { setShowHoliday(e.target.checked); if (!e.target.checked) { setHolidayPay(0); setHolidayDetails(""); } }} /> Holiday Pay {showHoliday && <><input className="border rounded w-20 px-2 py-1" value={holidayPay || ''} onChange={(e) => setHolidayPay(parseFloat(e.target.value) || 0)} /><input className="border rounded w-28 px-2 py-1" placeholder="Details" value={holidayDetails} onChange={(e) => setHolidayDetails(e.target.value)} /></>}</label>
-            <div className="font-bold mt-3">Deductibles</div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={deductGov} onChange={(e) => setDeductGov(e.target.checked)} /> Government Mandatory Contribution</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showCADeduct} onChange={(e) => { setShowCADeduct(e.target.checked); if (!e.target.checked) setCashAdvance(0); }} /> Less Cash Advance {showCADeduct && <input className="border rounded w-20 px-2 py-1" value={cashAdvance || ''} onChange={(e) => setCashAdvance(parseFloat(e.target.value) || 0)} />}</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showUndertime} onChange={(e) => { setShowUndertime(e.target.checked); if (!e.target.checked) setUndertimeAmount(0); }} /> Undertime {showUndertime && <input className="border rounded w-20 px-2 py-1" value={undertimeAmount || ''} onChange={(e) => setUndertimeAmount(parseFloat(e.target.value) || 0)} />}</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showPersonal} onChange={(e) => { setShowPersonal(e.target.checked); if (!e.target.checked) { setPersonalCharge(0); setPersonalDetails(""); } }} /> Personal Charge {showPersonal && <><input className="border rounded w-20 px-2 py-1" value={personalCharge || ''} onChange={(e) => setPersonalCharge(parseFloat(e.target.value) || 0)} /><input className="border rounded w-28 px-2 py-1" placeholder="Details" value={personalDetails} onChange={(e) => setPersonalDetails(e.target.value)} /></>}</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showNotes} onChange={(e) => { setShowNotes(e.target.checked); if (!e.target.checked) setNotes(''); }} /> Notes {showNotes && <input className="border rounded flex-1 px-2 py-1" placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />}</label>
           </div>
           <div className="border rounded-xl p-3 min-w-0 bg-white">
             <div className="text-center mb-3">
