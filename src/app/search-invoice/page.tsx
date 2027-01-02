@@ -365,6 +365,7 @@ export default function SearchInvoicePage() {
                 <th className="p-2">Invoice No</th>
                 <th className="p-2">Customer</th>
                 <th className="p-2">Total</th>
+                <th className="p-2">Payment Type</th>
                 <th className="p-2">Invoice Type</th>
                 <th className="p-2"></th>
               </tr>
@@ -377,6 +378,7 @@ export default function SearchInvoicePage() {
                   <td className="p-2 text-center">{s.invoiceNo}</td>
                   <td className="p-2 text-center">{s.customerName || '—'}</td>
                   <td className="p-2 text-center">₱{Number(s.total || 0).toLocaleString()}</td>
+                  <td className="p-2 text-center">{s.paymentMethod || s.paymentType || '—'}</td>
                   <td className="p-2 text-center">{getType(s)}</td>
                   <td className="p-2 text-center whitespace-nowrap">
                     <button onClick={() => setViewing(JSON.parse(JSON.stringify(s)))} className="text-blue-700 font-bold mr-3">View / Edit</button>
