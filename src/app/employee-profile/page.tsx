@@ -391,7 +391,21 @@ export default function EmployeeProfilePage() {
             <div className="font-bold text-lg mb-2">1. Employee Information</div>
             <div className="flex justify-between items-start mb-2">
               <div>
-                <div className="text-2xl font-black">{employee.name}</div>
+                <div className="flex items-center gap-2">
+                  <div className="text-2xl font-black">{employee.name}</div>
+                  <button onClick={() => setEditing(!editing)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs">Edit</button>
+                  <button onClick={async () => {
+                    if (!confirm('Delete employee ' + employee.name + ' and all salary records?')) return;
+                    const pw = prompt('Enter password');
+                    if (pw !== 'anlupit') { alert('Wrong password'); return; }
+                    await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'employee_profiles', deleteId: employee.id, branch: employee.branch }) });
+                    for (const h of history) {
+                      await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'employee_salaries', deleteId: h.id, branch: h.branch || employee.branch }) }).catch(() => {});
+                    }
+                    alert('Employee deleted');
+                    window.location.href = '/employee-salary';
+                  }} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button>
+                </div>
                 <label className="text-sm text-gray-600 block mt-1">Birthday
                   <input type="date" className="border rounded px-2 py-1 h-8 text-sm ml-2" value={employee.birthdate || ''} onChange={(e) => setEmployee({ ...employee, birthdate: e.target.value })} />
                   {employee.birthdate && <span className="ml-2 font-bold">{new Date(`${employee.birthdate}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}</span>}
