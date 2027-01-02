@@ -31,6 +31,7 @@ export default function BranchDashboard() {
   const [searchBrand, setSearchBrand] = useState('');
   const [logo, setLogo] = useState('');
   const [invoiceResults, setInvoiceResults] = useState<any[]>([]);
+  const [showLowStock, setShowLowStock] = useState(false);
   const [mode, setMode] = useState<'invoice' | 'product'>('invoice');
   const [searched, setSearched] = useState(false);
   const [viewing, setViewing] = useState<any | null>(null);
@@ -386,32 +387,41 @@ export default function BranchDashboard() {
         </div>
       )}
 
-      <div className="font-semibold mb-2">LOW STOCK Items</div>
-      <div className="bg-white rounded-lg shadow overflow-x-auto">
-        <table className="w-full text-[18px]">
-          <thead className="bg-teal-500 text-white">
-            <tr>
-              <th className="text-left p-2">Part Number</th>
-              <th className="text-center p-2">Qty</th>
-              <th className="text-left p-2">Brand</th>
-              <th className="text-left p-2">Product Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.filter((p) => (p.quantity ?? 0) <= (p.reorderPointQty ?? p.bufferOrderQty ?? 0)).map((p) => (
-              <tr key={p.id} className="border-t">
-                <td className="p-2">{p.partNumber}</td>
-                <td className="p-2 text-center">{p.quantity ?? 0}</td>
-                <td className="p-2">{p.brand || '—'}</td>
-                <td className="p-2">{p.description || p.name}</td>
-              </tr>
-            ))}
-            {products.filter((p) => (p.quantity ?? 0) <= (p.reorderPointQty ?? p.bufferOrderQty ?? 0)).length === 0 && (
-              <tr><td colSpan={5} className="p-4 text-center text-gray-400">No low stock items</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {branchId === 'anlurich' && (
+        <>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="font-semibold">LOW STOCK Items</div>
+            <button onClick={() => setShowLowStock(true)} className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-1.5 rounded-lg font-bold text-sm">Show List</button>
+          </div>
+          {showLowStock && (
+            <div className="bg-white rounded-lg shadow overflow-x-auto">
+              <table className="w-full text-[18px]">
+                <thead className="bg-teal-500 text-white">
+                  <tr>
+                    <th className="text-left p-2">Part Number</th>
+                    <th className="text-center p-2">Qty</th>
+                    <th className="text-left p-2">Brand</th>
+                    <th className="text-left p-2">Product Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.filter((p) => (p.quantity ?? 0) <= (p.reorderPointQty ?? p.bufferOrderQty ?? 0)).map((p) => (
+                    <tr key={p.id} className="border-t">
+                      <td className="p-2">{p.partNumber}</td>
+                      <td className="p-2 text-center">{p.quantity ?? 0}</td>
+                      <td className="p-2">{p.brand || '—'}</td>
+                      <td className="p-2">{p.description || p.name}</td>
+                    </tr>
+                  ))}
+                  {products.filter((p) => (p.quantity ?? 0) <= (p.reorderPointQty ?? p.bufferOrderQty ?? 0)).length === 0 && (
+                    <tr><td colSpan={4} className="p-4 text-center text-gray-400">No low stock items</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
 
       {viewing && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
