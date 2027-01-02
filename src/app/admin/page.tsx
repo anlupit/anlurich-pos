@@ -9,6 +9,7 @@ const BRANCHES = [
   { id: 'lipa', name: 'Lipa Auto Parts' },
   { id: 'sezan', name: 'Sezan Baliwag Auto Parts' },
   { id: 'timitsu', name: 'Timitsu Baliwag Auto Parts' },
+  { id: 'alstarosa', name: 'A & L Auto Supply' },
 ];
 
 const money = (n: number) => `₱${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
