@@ -35,10 +35,13 @@ export default function SearchInvoicePage() {
 
   const remove = async (sale: any) => {
     if (!confirm(`Delete invoice ${sale.invoiceNo}?`)) return;
-    const table = sale.noInvoice ? 'no_invoices' : 'sales';
+    const table = sale.noInvoice ? 'no_invoices' : (sale.source === 'bosch' || sale.bosch ? 'bosch_sales' : 'sales');
     const branch = sale.branch || currentBranch() || '';
-    await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, deleteId: sale.id, branch }) });
+    const res = await fetch('/api/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, deleteId: sale.id, branch }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body.ok === false) { alert('Delete failed on the Neon database. ' + (body.error || '')); return; }
     setResults((prev) => prev.filter((s) => s.id !== sale.id));
+    alert('Deleted from Neon database.');
   };
 
   const deleteSelected = async () => {
@@ -103,9 +106,15 @@ export default function SearchInvoicePage() {
       return true;
     });
     filtered.sort((a: any, b: any) => {
-      const da = String(a.date || a.dateTime || '');
-      const db = String(b.date || b.dateTime || '');
-      return db.localeCompare(da);
+      const da = String(a.date || a.dateTime || '').slice(0, 10);
+      const db = String(b.date || b.dateTime || '').slice(0, 10);
+      if (db !== da) return db.localeCompare(da); // latest date first
+      const ta = String(a.invoiceType || '').toLowerCase();
+      const tb = String(b.invoiceType || '').toLowerCase();
+      if (ta !== tb) return ta.localeCompare(tb);
+      const na = String(a.invoiceNo || a.invoiceNumber || '');
+      const nb = String(b.invoiceNo || b.invoiceNumber || '');
+      return nb.localeCompare(na, undefined, { numeric: true }); // highest invoice no first
     });
     setResults(filtered);
     setSelected([]);
