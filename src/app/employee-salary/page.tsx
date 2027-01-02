@@ -527,12 +527,7 @@ export default function EmployeeSalaryPage() {
         )}
       </div>
 
-      <div className="bg-white rounded-xl shadow p-4 mb-4 flex flex-col gap-2">
-        {employees.filter(e => !searchName || e.name.toLowerCase().includes(searchName.toLowerCase())).map((e) => (
-          <button key={e.id} onClick={() => setSelectedId(e.id)} className={`text-left border rounded-lg px-4 py-2 font-medium ${selectedId === e.id ? 'bg-blue-100 border-blue-400' : 'bg-slate-100 hover:bg-blue-50'}`}>{e.name}</button>
-        ))}
-        {employees.length === 0 && <div className="text-gray-400 text-center p-4">No employees found. Click Add Employee.</div>}
-      </div>
+
 
       {showList && (
         <div className="bg-white rounded-xl shadow overflow-x-auto mb-4">
@@ -551,7 +546,7 @@ export default function EmployeeSalaryPage() {
             </thead>
             <tbody>
               {employees.filter(e => !searchName || e.name.toLowerCase().includes(searchName.toLowerCase())).map((e) => (
-                <tr key={e.id} className="border-t">
+                <tr key={e.id} onClick={() => setSelectedId(e.id)} className={`border-t cursor-pointer ${selectedId === e.id ? 'bg-blue-100' : 'hover:bg-blue-50'}`}>
                   <td className="p-2">{formatDate(e.started)}</td>
                   <td className="p-2 font-medium">{e.name}</td>
                   <td className="p-2">{e.position || '—'}</td>
