@@ -353,7 +353,7 @@ export default function POSPage() {
     setLineSuggest(null);
   };
 
-  const lookupBarcode = async (id: string, barcode: string, fromScan = false) => {
+  const lookupBarcode = async (id: string, barcode: string, fromScan = false, showAlert = false) => {
     const code = barcode.trim();
     updateLine(id, 'barcode', code);
     if (!fromScan || !code) return;
@@ -369,7 +369,7 @@ export default function POSPage() {
       found = list.find((p) => String(p.barcode || '').trim().toLowerCase() === code.toLowerCase());
     }
     if (!found) {
-      alert('Barcode not found in Product Catalog');
+      if (showAlert) alert('Barcode not found in Product Catalog');
       return;
     }
     setLines((prev) => {
@@ -1016,7 +1016,7 @@ document.title = ' ';
             {lines.map((line) => (
               <tr key={line.id} className="border-t">
                 <td className="p-1 relative">
-                  <input className="border rounded px-1 py-1 w-full text-center" value={line.barcode} onChange={(e) => updateLine(line.id, 'barcode', e.target.value)} onBlur={(e) => lookupBarcode(line.id, e.target.value, true)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); lookupBarcode(line.id, (e.target as HTMLInputElement).value, true); } }} />
+                  <input className="border rounded px-1 py-1 w-full text-center" value={line.barcode} onChange={(e) => updateLine(line.id, 'barcode', e.target.value)} onBlur={(e) => lookupBarcode(line.id, e.target.value, true, false)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); lookupBarcode(line.id, (e.target as HTMLInputElement).value, true, true); } }} />
                 </td>
                 <td className="p-1 relative">
                   <input className="border rounded px-1 py-1 w-full text-center" value={line.partNumber} onChange={(e) => { lookupProduct(line.id, e.target.value); suggestForLine(line.id, e.target.value); }} />
