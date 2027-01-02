@@ -7,7 +7,7 @@ const pool = new Pool({
   max: 5,
 });
 
-const BRANCHES = ['anlurich', 'dasma', 'sezan', 'timitsu', 'avenders', 'lipa'];
+const BRANCHES = ['anlurich', 'dasma', 'sezan', 'timitsu', 'avenders', 'lipa', 'alstarosa'];
 const SPLIT = ['supplier_invoices', 'sales', 'no_invoices', 'customer_points', 'inventory', 'customers', 'employees', 'expenses', 'employee_profiles', 'employee_salaries', 'payout_summaries'];
 
 function tableFor(base: string, branch?: string | null) {
