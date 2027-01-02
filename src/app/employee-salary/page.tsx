@@ -457,20 +457,22 @@ export default function EmployeeSalaryPage() {
         </div>
       </div>
       <div className="text-xs text-gray-500 mb-4">{NAMES[branch] || branch}</div>
-      <button onClick={downloadAllEmployees} className="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm mb-4">Download All Employees & Salary History</button>
-      <label className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm mb-4 ml-2 cursor-pointer inline-block">
-        Mass Upload Employees
-        <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleEmployeeUpload} />
-      </label>
-      <label className="bg-orange-600 text-white px-4 py-2 rounded-lg text-sm mb-4 ml-2 cursor-pointer inline-block">
-        Mass Upload Salary History
-        <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleSalaryUpload} />
-      </label>
+      <button onClick={() => setShowAdd(true)} className="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm mb-4 font-bold">Add Employee</button>
+      <button onClick={() => {
+        if (!selectedId) { alert('Click an employee name first, then Create Salary.'); return; }
+        const e = employees.find(x => x.id === selectedId);
+        if (!e) return;
+        const b = (branch || currentBranch() || '').toLowerCase();
+        sessionStorage.setItem(`salary-ok-${b}`, '1');
+        sessionStorage.setItem(`employee-${e.id}`, JSON.stringify({ ...e, photo: '' }));
+        window.location.href = `/employee-profile?id=${e.id}`;
+      }} className="bg-green-700 text-white px-4 py-2 rounded-lg text-sm mb-4 ml-2 font-bold">Create Salary</button>
 
       <div className="bg-white rounded-xl shadow p-4 mb-4 flex flex-col gap-2">
         {employees.map((e) => (
-          <button key={e.id} onClick={() => { const b = (branch || currentBranch() || '').toLowerCase(); sessionStorage.setItem(`salary-ok-${b}`, '1'); sessionStorage.setItem(`employee-${e.id}`, JSON.stringify({ ...e, photo: '' })); window.location.href = `/employee-profile?id=${e.id}`; }} className="text-left bg-slate-100 hover:bg-blue-50 border rounded-lg px-4 py-2 font-medium">{e.name}</button>
+          <button key={e.id} onClick={() => setSelectedId(e.id)} className={`text-left border rounded-lg px-4 py-2 font-medium ${selectedId === e.id ? 'bg-blue-100 border-blue-400' : 'bg-slate-100 hover:bg-blue-50'}`}>{e.name}</button>
         ))}
+        {employees.length === 0 && <div className="text-gray-400 text-center p-4">No employees found. Click Add Employee.</div>}
       </div>
 
       {showAdd && <div className="bg-white rounded-xl shadow p-6 mb-4">
@@ -518,31 +520,7 @@ export default function EmployeeSalaryPage() {
         </div>
       </div>}
 
-      <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-teal-500 text-white">
-            <tr>
-              <th className="p-2"></th>
-              <th className="p-2 text-left">Employee Name</th>
-              <th className="p-2 text-left">Position</th>
-              <th className="p-2 text-left">Contact Number</th>
-              <th className="p-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {employees.map((e) => (
-              <tr key={e.id} className="border-t">
-                <td className="p-2"><input type="radio" checked={selectedId === e.id} onChange={() => setSelectedId(e.id)} /></td>
-                <td className="p-2 font-medium">{e.name}</td>
-                <td className="p-2">{e.position || '—'}</td>
-                <td className="p-2">{e.phone || '—'}</td>
-                <td className="p-2 text-right"><button onClick={() => { const b = (branch || currentBranch() || '').toLowerCase(); sessionStorage.setItem(`salary-ok-${b}`, '1'); sessionStorage.setItem(`employee-${e.id}`, JSON.stringify({ ...e, photo: '' })); window.location.href = `/employee-profile?id=${e.id}`; }} className="text-blue-700 font-medium">View Profile / Create Salary</button> <button onClick={() => deleteEmployee(e)} className="text-red-600 font-bold ml-3">Delete</button></td>
-              </tr>
-            ))}
-            {employees.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-gray-400">No employees found in Supabase for this branch. Check that you are logged in to the correct branch.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+
     </div>
   );
 }
