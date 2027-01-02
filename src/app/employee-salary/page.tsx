@@ -1,6 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+
+const formatDate = (iso: string) => {
+  if (!iso) return '—';
+  const d = new Date(iso + (iso.includes('T') ? '' : 'T00:00:00'));
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+};
 import { currentBranch } from '../../lib/branchData';
 
 const PASSWORDS: Record<string, string> = {
@@ -490,10 +497,10 @@ export default function EmployeeSalaryPage() {
               <tbody>
                 {employees.filter(e => e.name.toLowerCase().includes(searchName.toLowerCase())).slice(0, 10).map(e => (
                   <tr key={e.id} onMouseDown={() => { setSelectedId(e.id); setSearchName(e.name); setShowSuggest(false); setShowList(true); }} className="border-t hover:bg-blue-50 cursor-pointer">
-                    <td className="p-1">{e.started || '—'}</td>
+                    <td className="p-1">{formatDate(e.started)}</td>
                     <td className="p-1 font-medium">{e.name}</td>
                     <td className="p-1">{e.phone || '—'}</td>
-                    <td className="p-1">{e.birthdate || '—'}</td>
+                    <td className="p-1">{formatDate(e.birthdate)}</td>
                     <td className="p-1">{e.emergencyName || '—'}</td>
                     <td className="p-1">{e.emergencyPhone || '—'}</td>
                   </tr>
@@ -528,10 +535,10 @@ export default function EmployeeSalaryPage() {
             <tbody>
               {employees.filter(e => !searchName || e.name.toLowerCase().includes(searchName.toLowerCase())).map((e) => (
                 <tr key={e.id} className="border-t">
-                  <td className="p-2">{e.started || '—'}</td>
+                  <td className="p-2">{formatDate(e.started)}</td>
                   <td className="p-2 font-medium">{e.name}</td>
                   <td className="p-2">{e.phone || '—'}</td>
-                  <td className="p-2">{e.birthdate || '—'}</td>
+                  <td className="p-2">{formatDate(e.birthdate)}</td>
                   <td className="p-2">{e.emergencyName || '—'}</td>
                   <td className="p-2">{e.emergencyPhone || '—'}</td>
                 </tr>

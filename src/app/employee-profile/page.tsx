@@ -408,11 +408,11 @@ export default function EmployeeProfilePage() {
                 </div>
                 <label className="text-sm text-gray-600 block mt-1">Birthday
                   <input type="date" className="border rounded px-2 py-1 h-8 text-sm ml-2" value={employee.birthdate || ''} onChange={(e) => setEmployee({ ...employee, birthdate: e.target.value })} />
-                  {employee.birthdate && <span className="ml-2 font-bold">{new Date(`${employee.birthdate}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}</span>}
+                  {employee.birthdate && <span className="ml-2 font-bold">{new Date(`${employee.birthdate}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>}
                 </label>
                 <label className="text-sm text-gray-600 block mt-1">Day Started
                   <input type="date" className="border rounded px-2 py-1 h-8 text-sm ml-2" value={employee.started || ''} onChange={(e) => setEmployee({ ...employee, started: e.target.value })} />
-                  {employee.started && <span className="ml-2 font-bold">{new Date(`${employee.started}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}</span>}
+                  {employee.started && <span className="ml-2 font-bold">{new Date(`${employee.started}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>}
                 </label>
                 {editing ? (
                   <div className="flex gap-1 mt-1">
