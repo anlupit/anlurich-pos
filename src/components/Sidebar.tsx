@@ -252,10 +252,15 @@ export default function Sidebar() {
           SAVE Supplier Invoice Batch ({supBatch})
         </button>
       )}
-      {!group && branchId && branchId !== 'admin' && (
+      {!group && branchId && branchId !== 'admin' && branchId !== 'alstarosa' && (
         <a href="/shopee-dashboard" className="mb-2 rounded-lg px-3 py-3 text-center font-black text-sm shadow-lg" style={{ background: 'linear-gradient(135deg, #ff6a00, #ffd200)', color: '#1a1a1a', boxShadow: '0 4px 12px rgba(255,106,0,0.45)' }}>
           SHOPEE
         </a>
+      )}
+      {!group && branchId === 'alstarosa' && (
+        <div className="mb-2 rounded-lg px-3 py-3 text-center font-black text-sm shadow-lg" style={{ background: 'linear-gradient(135deg, #1e3a8a, #3b82f6)', color: '#fff' }}>
+          A & L Auto Supply
+        </div>
       )}
       <nav className="flex flex-col gap-1 flex-1">
         {(pathname.startsWith('/employee-salary') || pathname.startsWith('/employee-profile') || pathname.startsWith('/payout-summary') || pathname.startsWith('/13th-month')) && salaryUnlocked ? (
