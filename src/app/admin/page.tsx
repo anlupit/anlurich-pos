@@ -107,7 +107,16 @@ export default function AdminDashboard() {
   const grandDaily = branchStats.reduce((sum, b) => sum + b.daily, 0);
   const grandMonthly = branchStats.reduce((sum, b) => sum + b.monthly, 0);
   const grandYTD = branchStats.reduce((sum, b) => sum + b.ytd, 0);
-  const monthlyPurchases = invoices.filter((i) => String(i.invoiceDate || '').startsWith(month)).reduce((sum, i) => sum + (i.grandTotal || 0), 0);
+  const invAmt = (i: any) => Number(i.grandTotal || i.total || i.amount || 0);
+  const purchaseStats = BRANCHES.map((b) => {
+    const bInv = invoices.filter((i) => String(i.invoiceDate || i.date || i.createdAt || '').startsWith(month) && (!i.branch || String(i.branch).toLowerCase() === b.id));
+    const dr = bInv.filter((i) => String(i.invoiceType || i.type || '').toLowerCase().includes('dr')).reduce((sum, i) => sum + invAmt(i), 0);
+    const si = bInv.filter((i) => String(i.invoiceType || i.type || '').toLowerCase().includes('sales')).reduce((sum, i) => sum + invAmt(i), 0);
+    return { ...b, dr, si, total: dr + si };
+  });
+  const grandDr = purchaseStats.reduce((sum, b) => sum + b.dr, 0);
+  const grandSi = purchaseStats.reduce((sum, b) => sum + b.si, 0);
+  const grandPurchase = grandDr + grandSi;
 
   const monthOf = (value: string) => {
     const raw = String(value || '');
@@ -236,8 +245,34 @@ export default function AdminDashboard() {
       </div>
 
       <div className="bg-white rounded-xl shadow p-5 mb-6">
-        <h2 className="font-semibold mb-2">Monthly Purchases</h2>
-        <div className="text-3xl font-bold text-orange-600">₱{monthlyPurchases.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        <h2 className="font-semibold mb-1">Monthly Purchases by Branch</h2>
+        <p className="text-xs text-gray-500 mb-3">Current month supplier invoices. DR + Sales Invoice = Total Monthly Purchase.</p>
+        <table className="w-full text-sm">
+          <thead className="bg-gray-100">
+            <tr>
+              <th className="text-left p-2">Branch</th>
+              <th className="text-right p-2">DR Invoice Total</th>
+              <th className="text-right p-2">Sales Invoice Total</th>
+              <th className="text-right p-2">Total Monthly Purchase</th>
+            </tr>
+          </thead>
+          <tbody>
+            {purchaseStats.map((b) => (
+              <tr key={b.id} className="border-t">
+                <td className="p-2">{b.name}</td>
+                <td className="p-2 text-right">{money(b.dr)}</td>
+                <td className="p-2 text-right">{money(b.si)}</td>
+                <td className="p-2 text-right font-semibold">{money(b.total)}</td>
+              </tr>
+            ))}
+            <tr className="border-t-2 font-bold bg-gray-50">
+              <td className="p-2">GRAND TOTAL</td>
+              <td className="p-2 text-right">{money(grandDr)}</td>
+              <td className="p-2 text-right">{money(grandSi)}</td>
+              <td className="p-2 text-right">{money(grandPurchase)}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div className="bg-white rounded-xl shadow p-5 mb-6">
