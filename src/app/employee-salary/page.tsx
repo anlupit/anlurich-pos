@@ -93,7 +93,7 @@ export default function EmployeeSalaryPage() {
   const [pin, setPin] = useState('');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loadNote, setLoadNote] = useState('');
-  const [form, setForm] = useState<any>({ name: '', position: '', rateType: 'daily', started: '', dailyRate: '', address: '', birthdate: '', phone: '', dailyAllowance: '', email: '', payoutType: '', accountNumber: '', sssNo: '', sssAmount: '', philhealthNo: '', philhealthAmount: '', pagibigNo: '', pagibigAmount: '', emergencyName: '', emergencyPhone: '', photo: '', payout: 'weekly', cashAdvanceTotal: '' });
+  const [form, setForm] = useState<any>({ name: '', surname: '', givenName: '', middleName: '', position: '', rateType: 'daily', started: '', dailyRate: '', address: '', currentAddress: '', birthdate: '', phone: '', dailyAllowance: '', email: '', payoutType: '', accountNumber: '', sssNo: '', sssAmount: '', philhealthNo: '', philhealthAmount: '', pagibigNo: '', pagibigAmount: '', emergencyName: '', emergencyPhone: '', emergencyRelationship: '', photo: '', payout: 'weekly', cashAdvanceTotal: '' });
   const [showAdd, setShowAdd] = useState(false);
   const [showList, setShowList] = useState(false);
   const [searchName, setSearchName] = useState('');
@@ -186,20 +186,26 @@ export default function EmployeeSalaryPage() {
   }
 
   const saveEmployee = async () => {
-    if (!form.name.trim()) return alert('Enter employee name');
-    const row: Employee = {
+    const fullName = [form.surname, form.givenName, form.middleName].filter(Boolean).join(' ').trim() || form.name.trim();
+    if (!fullName) return alert('Enter surname or name');
+    const row: any = {
       id: editingId || Date.now().toString(),
       branch: branch || currentBranch() || '',
-      name: form.name.trim(),
+      name: fullName,
+      surname: form.surname,
+      givenName: form.givenName,
+      middleName: form.middleName,
       dailyRate: Number(form.dailyRate || 0),
       dailyAllowance: Number(form.dailyAllowance || 0),
       position: form.position,
       address: form.address,
+      currentAddress: form.currentAddress,
       phone: form.phone,
       email: form.email,
       payoutType: form.payoutType,
       emergencyName: form.emergencyName,
       emergencyPhone: form.emergencyPhone,
+      emergencyRelationship: form.emergencyRelationship,
       started: form.started,
       sssNo: form.sssNo,
       philhealthNo: form.philhealthNo,
@@ -219,7 +225,7 @@ export default function EmployeeSalaryPage() {
     if (!saved.ok) return alert(result.error || 'Not saved to Supabase. Check the connection and try again.');
     alert(`Saved to Supabase for ${NAMES[row.branch] || row.branch}.`);
     setEmployees((prev) => prev.some((e) => e.id === row.id) ? prev.map((e) => e.id === row.id ? row : e) : [...prev, row]);
-    setForm({ name: '', dailyRate: '', dailyAllowance: '', position: '', started: '', sssNo: '', philhealthNo: '', pagibigNo: '', birthdate: '', photo: '', payout: 'weekly' });
+    setForm({ name: '', surname: '', givenName: '', middleName: '', dailyRate: '', dailyAllowance: '', position: '', started: '', sssNo: '', philhealthNo: '', pagibigNo: '', birthdate: '', photo: '', payout: 'weekly', address: '', currentAddress: '', emergencyName: '', emergencyPhone: '', emergencyRelationship: '' });
     setEditingId(null);
     setShowAdd(false);
   };
@@ -242,6 +248,11 @@ export default function EmployeeSalaryPage() {
   const editEmployee = (e: any) => {
     setForm({
       name: e.name || '',
+      surname: e.surname || (e.name || '').split(' ')[0] || '',
+      givenName: e.givenName || '',
+      middleName: e.middleName || '',
+      currentAddress: e.currentAddress || '',
+      emergencyRelationship: e.emergencyRelationship || '',
       position: e.position || '',
       rateType: e.rateType || 'daily',
       started: e.started || '',
@@ -604,11 +615,14 @@ export default function EmployeeSalaryPage() {
           <div className="text-yellow-600 font-bold text-lg">Create Employee Salary</div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <label className="text-sm">Employee Name<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="text-sm">Surname<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.surname} onChange={(e) => setForm({ ...form, surname: e.target.value })} /></label>
+          <label className="text-sm">Given Name<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.givenName} onChange={(e) => setForm({ ...form, givenName: e.target.value })} /></label>
+          <label className="text-sm">Middle Name<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.middleName} onChange={(e) => setForm({ ...form, middleName: e.target.value })} /></label>
           <label className="text-sm">Position<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></label>
           <label className="text-sm">Date of Employment<input type="date" className="h-10 w-full rounded-lg border px-3 mt-1" value={form.started} onChange={(e) => setForm({ ...form, started: e.target.value })} /></label>
           <label className="text-sm">Contact Number<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-          <label className="text-sm">Home Address<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></label>
+          <label className="text-sm">Home Province Address<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></label>
+          <label className="text-sm">Current Address<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.currentAddress} onChange={(e) => setForm({ ...form, currentAddress: e.target.value })} /></label>
           <label className="text-sm">Birthdate<input type="date" className="h-10 w-full rounded-lg border px-3 mt-1" value={form.birthdate} onChange={(e) => setForm({ ...form, birthdate: e.target.value })} /></label>
           <label className="text-sm">Salary Type<select className="h-10 w-full rounded-lg border px-3 mt-1" value={form.rateType} onChange={(e) => setForm({ ...form, rateType: e.target.value })}><option value="monthly">Monthly</option><option value="daily">Daily</option></select></label>
           <label className="text-sm">Monthly Rate / Daily Rate<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.dailyRate} onChange={(e) => setForm({ ...form, dailyRate: e.target.value })} /></label>
@@ -631,8 +645,9 @@ export default function EmployeeSalaryPage() {
         </div>
         <div className="border rounded-xl p-4 mt-4">
           <h2 className="font-bold mb-3">In case of Emergency</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <label className="text-sm">Contact Person<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.emergencyName} onChange={(e) => setForm({ ...form, emergencyName: e.target.value })} /></label>
+            <label className="text-sm">Relationship<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.emergencyRelationship} onChange={(e) => setForm({ ...form, emergencyRelationship: e.target.value })} /></label>
             <label className="text-sm">Contact Number<input className="h-10 w-full rounded-lg border px-3 mt-1" value={form.emergencyPhone} onChange={(e) => setForm({ ...form, emergencyPhone: e.target.value })} /></label>
           </div>
         </div>
